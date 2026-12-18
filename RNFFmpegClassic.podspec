@@ -3,6 +3,14 @@ require "fileutils"
 
 package = JSON.parse(File.read(File.join(__dir__, "package.json")))
 
+# CocoaPods ranks a pre-release of 0.0.0 (such as 0.0.0-dev) below "0", so it
+# never satisfies the default ">= 0" requirement and `pod install` fails with
+# the misleading "None of your spec sources contain a spec satisfying ...".
+if package["version"].start_with?("0.0.0-")
+  raise "react-native-ffmpeg-classic: version #{package["version"]} sorts below 0 in " \
+        "CocoaPods, so pod install cannot resolve it. Use 0.0.1 or higher."
+end
+
 # FFmpeg XCFrameworks. Lookup order matches android/prebuilt.cmake:
 #   1. $RNFF_PREBUILT_DIR/ios      (copied in, since CocoaPods only vendors files
 #                                   inside the pod directory)

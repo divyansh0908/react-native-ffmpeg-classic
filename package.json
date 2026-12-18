@@ -1,6 +1,6 @@
 {
   "name": "react-native-ffmpeg-classic",
-  "version": "0.0.0-phase0",
+  "version": "0.1.0-phase0",
   "description": "LGPL-only FFmpeg for React Native, as a pure C++ Turbo Native Module",
   "license": "MIT",
   "private": true,
