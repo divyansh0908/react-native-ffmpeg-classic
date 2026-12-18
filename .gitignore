@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+
+# FFmpeg build workspace and outputs (rebuilt from ffmpeg-build/ scripts)
+ffmpeg-build/.work/
+prebuilt/
+.prebuilt-cache/
+
+# CI outputs
+ci-artifacts/
