@@ -5,10 +5,10 @@
   "license": "MIT",
   "private": true,
   "author": "react-native-ffmpeg-classic contributors",
-  "homepage": "https://github.com/OWNER/react-native-ffmpeg-classic#readme",
+  "homepage": "https://github.com/divyansh0908/react-native-ffmpeg-classic#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OWNER/react-native-ffmpeg-classic.git"
+    "url": "git+https://github.com/divyansh0908/react-native-ffmpeg-classic.git"
   },
   "main": "src/index.ts",
   "react-native": "src/index.ts",
