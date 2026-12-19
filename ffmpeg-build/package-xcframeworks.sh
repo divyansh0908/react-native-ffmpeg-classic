@@ -128,10 +128,17 @@ for fwbin in "$STAGE"/device/*.framework/lib* "$STAGE"/simulator/*.framework/lib
       fail=1
     fi
   done
+  # Only FFmpeg's API may be exported (configure turns libav*.v into an
+  # -exported_symbols_list); a symbol of a library compiled in must not be.
+  leaked="$(nm -gUj "$fwbin" | grep -vE '^$|:$|^_(av|sws_|swscale_|swr_|swresample_)' | sort -u || true)"
+  if [ -n "$leaked" ]; then
+    echo "FAIL: $fwbin exports non-FFmpeg symbols: $(echo "$leaked" | head -10 | tr '\n' ' ')" >&2
+    fail=1
+  fi
   vtool -show-build "$fwbin" | grep -E 'platform|minos' | sed "s|^|$(basename "$(dirname "$fwbin")"): |"
 done
 [ "$fail" -eq 0 ] || die "framework checks failed"
 
-cp "$WORK/ios/$DEVICE/install/config.h.txt" "$OUT/config.h.txt"
+cp "$WORK/ios/$DEVICE/install/config.h.txt" "$OUT/config.h.txt"   # provenance; package.sh reads every slice
 log "Done: $OUT"
 ls "$OUT"

@@ -20,6 +20,7 @@ const config = {
     blockList: [
       new RegExp(`^${escape(path.join(root, 'ffmpeg-build'))}\\/.*`),
       new RegExp(`^${escape(path.join(root, 'prebuilt'))}\\/.*`),
+      new RegExp(`^${escape(path.join(root, 'dist'))}\\/.*`),
     ],
   },
 };

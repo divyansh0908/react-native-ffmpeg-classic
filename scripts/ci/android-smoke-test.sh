@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the example APK on the connected device/emulator, launches it, and
-# checks that the C++ TurboModule reported an LGPL 2.1 FFmpeg. Saves logcat and
-# a screenshot to ci-artifacts/.
+# checks the build info the C++ TurboModule reports (check-build-info.py).
+# Saves logcat and a screenshot to ci-artifacts/.
 #
 #   scripts/ci/android-smoke-test.sh path/to/app-debug.apk
 #
@@ -31,10 +31,10 @@ adb logcat -d > "$ART/android-logcat.log" 2>&1 || true
 adb exec-out screencap -p > "$ART/android-screenshot.png" || true
 
 echo "---- RNFF lines ----"
-grep 'RNFF_BUILD_INFO' "$ART/android-reactnativejs.log" || true
+grep -E 'RNFF_(BUILD_INFO|CONFIGURATION)' "$ART/android-reactnativejs.log" || true
 
 # Only our process counts: system apps log unrelated dlopen errors all the time.
-if grep -A2 'FATAL EXCEPTION' "$ART/android-logcat.log" | grep -q "Process: $PKG"; then
+if grep -A2 'FATAL EXCEPTION' "$ART/android-logcat.log" | grep "Process: $PKG" >/dev/null; then
   echo "error: Java/Kotlin crash in $PKG (see $ART/android-logcat.log)"; exit 1
 fi
 if grep -q ">>> $PKG <<<" "$ART/android-logcat.log"; then
@@ -51,7 +51,6 @@ fi
 if grep -q 'RNFF_BUILD_INFO_ERROR' "$ART/android-reactnativejs.log"; then
   echo "error: the module threw (see $ART/android-reactnativejs.log)"; exit 1
 fi
-if ! grep 'RNFF_BUILD_INFO ' "$ART/android-reactnativejs.log" | grep -q 'LGPL version 2.1 or later'; then
-  echo "error: did not see the LGPL 2.1 build info (see $ART/)"; exit 1
-fi
-echo "OK: Android app loaded the C++ TurboModule and FFmpeg reports LGPL version 2.1 or later"
+python3 "$(dirname "$0")/check-build-info.py" "$ART/android-reactnativejs.log" ||
+  { echo "error: the build info check failed (see $ART/)"; exit 1; }
+echo "OK: Android app loaded the C++ TurboModule; every FFmpeg library reports LGPL version 2.1 or later"

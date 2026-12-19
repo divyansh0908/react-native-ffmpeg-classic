@@ -8,3 +8,4 @@ prebuilt/
 
 # CI outputs
 ci-artifacts/
+dist/

@@ -1,16 +1,26 @@
 #!/usr/bin/env bash
-# Fails if a configured FFmpeg build tree is anything but LGPL 2.1-or-later with
-# only allowlisted external libraries. Run after configure, before shipping.
+# Fails if a configured FFmpeg build tree is anything but LGPL 2.1-or-later
+# with exactly the allowlisted libraries. Run after configure, and again on the
+# built libraries before shipping.
 #
-#   license-gate.sh <ffmpeg-build-dir> [built-library ...]
+#   license-gate.sh <android|ios> <ffmpeg-build-dir> [built-library ...]
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/versions.env"
 
-build_dir="${1:?usage: license-gate.sh <ffmpeg-build-dir> [library ...]}"
-shift
+usage="usage: license-gate.sh <android|ios> <ffmpeg-build-dir> [library ...]"
+platform="${1:?$usage}"
+build_dir="${2:?$usage}"
+shift 2
+case "$platform" in
+  android) allowed_system="$ALLOWED_SYSTEM_LIBS_ANDROID" ;;
+  ios)     allowed_system="$ALLOWED_SYSTEM_LIBS_IOS" ;;
+  *) echo "$usage" >&2; exit 2 ;;
+esac
 config_h="$build_dir/config.h"
+configure="$build_dir/src/configure"   # out-of-tree builds link src -> the source
 [ -f "$config_h" ] || { echo "license-gate: $config_h not found" >&2; exit 1; }
+[ -f "$configure" ] || { echo "license-gate: $configure not found" >&2; exit 1; }
 
 fail=0
 bad() { echo "license-gate: FAIL: $*" >&2; fail=1; }
@@ -35,12 +45,52 @@ for flag in enable-gpl enable-nonfree enable-version3; do
   esac
 done
 
-# Every enabled external library must be on the allowlist.
-enabled_libs="$(grep -E '^#define CONFIG_LIB[A-Z0-9_]+ 1$' "$config_h" | awk '{print $2}' | sed 's/^CONFIG_//' || true)"
-for lib in $enabled_libs; do
-  case " $ALLOWED_EXTERNAL_LIBS " in
+# Words of one of configure's NAME="..." lists, nested $LISTs expanded.
+list_words() {
+  awk -v name="$1" '
+    !inlist && index($0, name "=\"") == 1 { inlist = 1; $0 = substr($0, length(name) + 3) }
+    inlist {
+      closing = index($0, "\"") > 0
+      gsub(/"/, "")
+      n = split($0, w, /[ \t]+/)
+      for (i = 1; i <= n; i++) if (w[i] != "") print w[i]
+      if (closing) exit
+    }' "$configure"
+}
+expand_list() {
+  local w
+  for w in $(list_words "$1"); do
+    case "$w" in
+      \$*) expand_list "${w#\$}" ;;
+      *) echo "$w" ;;
+    esac
+  done
+}
+
+# Every library FFmpeg can link from outside itself: external libraries and
+# hardware APIs, whether autodetected or not.
+all_libs="$(for l in EXTERNAL_LIBRARY_LIST EXTERNAL_AUTODETECT_LIBRARY_LIST \
+                     HWACCEL_LIBRARY_LIST HWACCEL_AUTODETECT_LIBRARY_LIST; do
+              expand_list "$l"
+            done | tr '[:lower:]' '[:upper:]' | sort -u)"
+count="$(echo "$all_libs" | wc -l | tr -d ' ')"
+# FFmpeg 9.1 lists about 160; far fewer means this script misread configure.
+[ "$count" -ge 100 ] || bad "read only $count library names from $configure"
+
+enabled=""
+for lib in $all_libs; do
+  if grep -qE "^#define CONFIG_$lib 1$" "$config_h"; then
+    enabled="$enabled $lib"
+    case " $ALLOWED_EXTERNAL_LIBS $allowed_system " in
+      *" $lib "*) ;;
+      *) bad "$lib is enabled but not allowlisted for $platform" ;;
+    esac
+  fi
+done
+for lib in $ALLOWED_EXTERNAL_LIBS; do
+  case "$enabled " in
     *" $lib "*) ;;
-    *) bad "external library $lib is enabled but not in ALLOWED_EXTERNAL_LIBS" ;;
+    *) bad "$lib is allowlisted but not enabled (the build must match the allowlist exactly)" ;;
   esac
 done
 
@@ -57,4 +107,4 @@ done
 if [ "$fail" -ne 0 ]; then
   exit 1
 fi
-echo "license-gate: OK (LGPL version 2.1 or later; external libs: ${enabled_libs:-none})"
+echo "license-gate: OK ($platform; LGPL version 2.1 or later; checked $count library names; enabled:${enabled})"

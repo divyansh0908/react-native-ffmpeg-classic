@@ -12,9 +12,9 @@ PLATFORM="platforms;android-37.0"                           # RN 0.89 compileSdk
 SYSTEM_IMAGE="system-images;android-37.0;google_apis_ps16k;x86_64"   # 16 KB page-size emulator
 AVD_NAME="rnff_api37_16k"
 
-echo "==> 1/4 apt packages (JDK 17, ninja, nasm)"
+echo "==> 1/4 apt packages (JDK 17, build tools for FFmpeg and its libraries)"
 sudo apt-get update
-sudo apt-get install -y openjdk-17-jdk ninja-build nasm pkg-config make unzip
+sudo apt-get install -y openjdk-17-jdk ninja-build nasm pkg-config make unzip cmake python3 curl xz-utils
 
 JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
 export JAVA_HOME PATH="$JAVA_HOME/bin:$PATH"
@@ -39,7 +39,7 @@ echo "==> 4/4 SDK packages (about 3 GB: NDK, platform, emulator, 16 KB system im
 "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
   "platform-tools" "ndk;$NDK_VERSION" "$PLATFORM" "emulator" "$SYSTEM_IMAGE"
 
-if ! "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" list avd -c | grep -qx "$AVD_NAME"; then
+if ! "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" list avd -c | grep -x "$AVD_NAME" >/dev/null; then
   echo "no" | "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" create avd \
     -n "$AVD_NAME" -k "$SYSTEM_IMAGE" -d pixel_7
 fi

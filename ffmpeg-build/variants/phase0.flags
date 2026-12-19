@@ -1,7 +1,0 @@
-# Phase 0: libavutil only. Proves the build, packaging and license pipeline.
---disable-avcodec
---disable-avformat
---disable-avfilter
---disable-avdevice
---disable-swresample
---disable-swscale

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Installs the example app in a simulator, launches it, and checks that the C++
-# TurboModule reported an LGPL 2.1 FFmpeg. Saves logs and a screenshot to
-# ci-artifacts/.
+# Installs the example app in a simulator, launches it, and checks the build
+# info the C++ TurboModule reports (check-build-info.py). Saves logs and a
+# screenshot to ci-artifacts/.
 #
 #   scripts/ci/ios-smoke-test.sh path/to/FFmpegClassicExample.app
 set -euo pipefail
@@ -45,13 +45,13 @@ sleep 2
 xcrun simctl io "$DEVICE_ID" screenshot "$ART/ios-screenshot.png" || true
 
 echo "---- RNFF lines ----"
-grep 'RNFF_BUILD_INFO' "$ART/ios-device.log" || true
+grep -E 'RNFF_(BUILD_INFO|CONFIGURATION)' "$ART/ios-device.log" || true
 
 if grep -q 'RNFF_BUILD_INFO_ERROR' "$ART/ios-device.log"; then
   echo "::error::The module threw (see ios-device.log)"; exit 1
 fi
-if ! grep 'RNFF_BUILD_INFO ' "$ART/ios-device.log" | grep -q 'LGPL version 2.1 or later'; then
-  echo "::error::Did not see the LGPL 2.1 build info in the app log (see ios-device.log and ios-screenshot.png)"
+if ! python3 "$(dirname "$0")/check-build-info.py" "$ART/ios-device.log"; then
+  echo "::error::The build info check failed (see ios-device.log and ios-screenshot.png)"
   exit 1
 fi
-echo "OK: iOS app loaded the C++ TurboModule and FFmpeg reports LGPL version 2.1 or later"
+echo "OK: iOS app loaded the C++ TurboModule; every FFmpeg library reports LGPL version 2.1 or later"

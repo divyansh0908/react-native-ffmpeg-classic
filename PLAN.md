@@ -607,12 +607,16 @@ Pass arguments as an **array**, never as one string, so paths with spaces just w
 
 ## 9. Releases and distribution
 
-Each release (`release.yml`) attaches the following to one GitHub Release:
+Each release (`release.yml`, on a `v*` tag) attaches the following to one **draft**
+GitHub Release, which a person reviews and publishes:
 1. `android-<variant>.zip` (4 ABIs, headers) and `ios-<variant>.zip` (XCFrameworks with dSYMs)
-2. `ffmpeg-source-<version>.tar.xz`: FFmpeg source, all patches, external library
+2. `android-<variant>-symbols.zip`: the Android libraries with their symbol tables
+   (`<abi>/lib*.so`, the layout Play Console takes as native debug symbols)
+3. `ffmpeg-source-<version>.tar.xz`: FFmpeg source, all patches, external library
    sources, build scripts, and the exact configure lines. This is the LGPL requirement.
-3. `THIRD_PARTY_NOTICES.txt` (FFmpeg plus each external library's license text)
-4. `SHA256SUMS`
+4. `THIRD_PARTY_NOTICES.txt` (FFmpeg plus each external library's license text)
+5. `prebuilt.json` with the archives' URLs and SHA-256, ready for the npm package
+6. `SHA256SUMS`
 
 `prebuilt.json` in the npm package pins the URLs and hashes, and both platform build
 scripts verify them. `RNFF_PREBUILT_DIR=/path` makes the builds use local binaries

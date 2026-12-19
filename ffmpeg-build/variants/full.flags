@@ -1,0 +1,4 @@
+# full: every FFmpeg component that builds under LGPL 2.1 with the libraries
+# in common_flags (lib/common.sh). No component switches here on purpose:
+# configure leaves out GPL-only and nonfree parts by itself, and the license
+# gate checks the result.

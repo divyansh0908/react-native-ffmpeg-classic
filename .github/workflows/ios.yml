@@ -2,16 +2,70 @@ name: iOS
 
 on:
   push:
+    branches: ['**']   # tags go through release.yml, which calls this workflow
   pull_request:
   workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  phase0:
+  ffmpeg:
+    name: FFmpeg ${{ matrix.slice }}
     # macOS 26 (arm64) image; ships Xcode 26.x. App Store uploads need Xcode 26+.
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [ios-arm64, ios-arm64-simulator, ios-x86_64-simulator]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)"
+          if [ -z "$XCODE" ]; then
+            echo "::error::No Xcode 26 on this runner image. Installed:"; ls -d /Applications/Xcode*.app; exit 1
+          fi
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      # nasm: x86_64 simulator assembly. ninja: dav1d's meson build. Meson
+      # itself comes pinned from versions.env.
+      - name: Install build tools
+        run: brew install nasm ninja pkgconf cmake
+
+      - name: Build external libraries and FFmpeg
+        run: ffmpeg-build/build-ios.sh ${{ matrix.slice }}
+
+      # tar keeps the dylib symlinks that the artifact upload would flatten.
+      - name: Pack
+        run: tar -cf ffmpeg-${{ matrix.slice }}.tar -C ffmpeg-build/.work/ios/${{ matrix.slice }} install
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-${{ matrix.slice }}
+          path: ffmpeg-${{ matrix.slice }}.tar
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: logs-${{ matrix.slice }}
+          path: |
+            ffmpeg-build/.work/ios/${{ matrix.slice }}/ext-build/*.log
+            ffmpeg-build/.work/ios/${{ matrix.slice }}/build/*.log
+            ffmpeg-build/.work/ios/${{ matrix.slice }}/build/ffbuild/config.log
+          if-no-files-found: ignore
+
+  package-and-app:
+    needs: ffmpeg
     runs-on: macos-26
     timeout-minutes: 90
     steps:
@@ -26,6 +80,30 @@ jobs:
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
 
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ffmpeg-ios-*
+          merge-multiple: true
+
+      - name: Unpack
+        run: |
+          for slice in ios-arm64 ios-arm64-simulator ios-x86_64-simulator; do
+            mkdir -p "ffmpeg-build/.work/ios/$slice"
+            tar -xf "ffmpeg-$slice.tar" -C "ffmpeg-build/.work/ios/$slice"
+          done
+
+      - name: Package XCFrameworks
+        run: |
+          ffmpeg-build/package-xcframeworks.sh
+          ffmpeg-build/package.sh ios
+          ls -l dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-dist
+          path: dist/
+          retention-days: 14
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -35,15 +113,6 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
           working-directory: example
-
-      - name: Install nasm (x86_64 simulator slice)
-        run: brew install nasm
-
-      - name: Build FFmpeg for iOS slices
-        run: ffmpeg-build/build-ios.sh
-
-      - name: Package XCFrameworks
-        run: ffmpeg-build/package-xcframeworks.sh
 
       - name: Install example JS dependencies
         working-directory: example
@@ -67,16 +136,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee xcodebuild.log | grep -E '(error|warning: .*FFmpeg|BUILD (SUCCEEDED|FAILED))' || true
           grep -q 'BUILD SUCCEEDED' xcodebuild.log
+          du -sh build/Build/Products/Release-iphonesimulator/FFmpegClassicExample.app/Frameworks/*.framework || true
 
-      - name: Run in simulator and check the LGPL string
+      - name: Run in simulator and check the build info
         run: scripts/ci/ios-smoke-test.sh example/ios/build/Build/Products/Release-iphonesimulator/FFmpegClassicExample.app
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ios-phase0
+          name: ios-app-logs
           path: |
             ci-artifacts/
-            prebuilt/ios/config.h.txt
             example/ios/xcodebuild.log
           if-no-files-found: ignore

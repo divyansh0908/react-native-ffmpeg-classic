@@ -9,11 +9,17 @@ include("${CMAKE_CURRENT_LIST_DIR}/prebuilt.cmake")   # sets RNFF_ANDROID_DIR
 
 set(RNFF_ABI_DIR "${RNFF_ANDROID_DIR}/${ANDROID_ABI}")
 
-# Phase 0 links avutil only. AGP packages IMPORTED shared libraries into the
-# APK by itself, so they must NOT also be listed in any jniLibs directory.
-set(RNFF_FFMPEG_LIBS avutil)
+# Every FFmpeg library the package ships. AGP packages IMPORTED shared
+# libraries into the APK by itself, so they must NOT also be listed in any
+# jniLibs directory.
+set(RNFF_FFMPEG_LIBS avutil swresample swscale avcodec avformat avfilter)
 set(RNFF_IMPORTED_TARGETS "")
 foreach(lib IN LISTS RNFF_FFMPEG_LIBS)
+  if(NOT EXISTS "${RNFF_ABI_DIR}/lib/lib${lib}_rnff.so")
+    message(FATAL_ERROR
+      "react-native-ffmpeg-classic: ${RNFF_ABI_DIR}/lib/lib${lib}_rnff.so not found. "
+      "Rebuild with ffmpeg-build/build-android.sh (the full variant).")
+  endif()
   add_library(rnff_${lib} SHARED IMPORTED)
   set_target_properties(rnff_${lib} PROPERTIES
     IMPORTED_LOCATION "${RNFF_ABI_DIR}/lib/lib${lib}_rnff.so"
