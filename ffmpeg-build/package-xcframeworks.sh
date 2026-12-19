@@ -113,6 +113,7 @@ done
 
 # Checks: only @rpath and system install names; right platform and minos per slice.
 log "Checking frameworks"
+XCODE_DEV="$(xcode-select -p)"   # e.g. /Applications/Xcode_26.6.app/Contents/Developer
 fail=0
 for fwbin in "$STAGE"/device/*.framework/lib* "$STAGE"/simulator/*.framework/lib*; do
   [ -f "$fwbin" ] || continue
@@ -121,7 +122,7 @@ for fwbin in "$STAGE"/device/*.framework/lib* "$STAGE"/simulator/*.framework/lib
     fail=1
   fi
   # Shipped binaries must not carry build-machine paths (dSYMs may).
-  for p in "$ROOT" "$HOME"; do
+  for p in "$ROOT" "$HOME" "$XCODE_DEV"; do
     if LC_ALL=C grep -aqF "$p" "$fwbin"; then
       echo "FAIL: $fwbin contains the build-machine path $p" >&2
       fail=1

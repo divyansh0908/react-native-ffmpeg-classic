@@ -27,11 +27,12 @@ for slice in $SLICES; do
   esac
 
   # FFmpeg compiles its configure line into the library (avutil_configuration()),
-  # so it must not name the repo or home folder: no --prefix (install via
-  # DESTDIR). The Xcode paths in --cc/--sysroot are toolchain paths, not
-  # personal ones; SDKROOT would also retarget FFmpeg's host compiler.
-  sysroot="$(xcrun --sdk "$sdk" --show-sdk-path)"
-  cc="$(xcrun --sdk "$sdk" -f clang)"
+  # so it must not name any build-machine path: no --prefix (install via
+  # DESTDIR), and no Xcode paths. xcrun finds clang and hands it the SDK
+  # through SDKROOT, so no --sysroot either. That SDKROOT reaches only this
+  # clang, not FFmpeg's host compiler (exporting SDKROOT here would).
+  xcrun --sdk "$sdk" --show-sdk-path >/dev/null || die "Xcode has no $sdk SDK"
+  cc="xcrun --sdk $sdk clang"
   build="$WORK/ios/$slice/build"
   destdir="$WORK/ios/$slice/destdir"
   stage="$WORK/ios/$slice/install"   # what package-xcframeworks.sh reads
@@ -51,7 +52,6 @@ for slice in $SLICES; do
       --arch="$arch" \
       --enable-cross-compile \
       --cc="$cc" \
-      --sysroot="$sysroot" \
       --extra-cflags="-target $target" \
       --extra-ldflags="-target $target" \
       --install-name-dir='@rpath' \
