@@ -23,22 +23,38 @@ image_dir="$SDK/$(printf '%s' "$IMAGE" | tr ';' '/')"
 "$SDK/cmdline-tools/latest/bin/avdmanager" create avd --force \
   --name rnff-ci --package "$IMAGE" --device pixel_6 <<< no > /dev/null
 
+# The emulator quits at once unless 1.2 times the userdata partition is free on
+# the AVD's disk. avdmanager gives this image 10 GB (12 GB free needed, more
+# than a hosted runner has left after building the app); 6 GB is the least the
+# emulator accepts for it, and smaller values are raised to that.
+DATA_MB=6144
+echo "free disk space for the AVD: $(df -Pm "${ANDROID_AVD_HOME:-$HOME}" | awk 'NR == 2 { print $4 }') MB, needs about $((DATA_MB * 12 / 10)) MB"
+
 export PATH="$SDK/platform-tools:$PATH"
 nohup "$SDK/emulator/emulator" -avd rnff-ci -no-window -no-audio -no-boot-anim \
-  -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > "$LOG" 2>&1 &
-echo "emulator pid $!"
+  -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 \
+  -partition-size "$DATA_MB" > "$LOG" 2>&1 &
+emulator_pid=$!
+echo "emulator pid $emulator_pid"
 
-adb wait-for-device
-for _ in $(seq 1 120); do
-  if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then
-    adb shell settings put global window_animation_scale 0
-    adb shell settings put global transition_animation_scale 0
-    adb shell settings put global animator_duration_scale 0
-    echo "Booted: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), page size $(adb shell getconf PAGE_SIZE | tr -d '\r')"
-    exit 0
-  fi
+fail() {
+  echo "error: $1; the end of $LOG:" >&2
+  tail -50 "$LOG" >&2
+  exit 1
+}
+
+# Poll rather than `adb wait-for-device`, which waits forever once the
+# emulator has quit, and stop as soon as the emulator process is gone.
+adb start-server
+deadline=$((SECONDS + 600))
+until [ "$(timeout 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+  kill -0 "$emulator_pid" 2>/dev/null || fail "the emulator quit before it booted"
+  [ "$SECONDS" -lt "$deadline" ] || fail "the emulator did not boot in 10 minutes"
   sleep 5
 done
-echo "error: the emulator did not boot in 10 minutes (see $LOG)" >&2
-tail -50 "$LOG" >&2
-exit 1
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+echo "Booted: Android $(adb shell getprop ro.build.version.release | tr -d '\r')," \
+  "page size $(adb shell getconf PAGE_SIZE | tr -d '\r')," \
+  "/data $(adb shell df -h /data | awk 'NR == 2 { print $2 }')"

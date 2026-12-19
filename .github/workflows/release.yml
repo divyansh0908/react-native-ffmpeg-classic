@@ -71,7 +71,7 @@ jobs:
           |---|---|
           | \`android-$VARIANT.zip\` | Shared libraries and headers for arm64-v8a, armeabi-v7a, x86_64, x86 (NDK $ANDROID_NDK_VERSION, API $ANDROID_API, 16 KB pages) |
           | \`android-$VARIANT-symbols.zip\` | Symbol tables of the same libraries, for crash symbolication |
-          | \`ios-$VARIANT.zip\` | XCFrameworks with dSYMs: iOS arm64, simulator arm64 + x86_64 (iOS $IOS_MIN+) |
+          | \`ios-$VARIANT.zip\` | XCFrameworks with dSYMs (symbol tables: function names, no line numbers): iOS arm64, simulator arm64 + x86_64 (iOS $IOS_MIN+) |
           | \`ffmpeg-source-$GITHUB_REF_NAME.tar.xz\` | Complete source of these binaries, build scripts and configure lines (LGPL) |
           | \`THIRD_PARTY_NOTICES.txt\` | Licenses of everything compiled in; apps that ship these binaries ship this file |
           | \`prebuilt.json\` | URLs and SHA-256 of the archives, for the npm package |

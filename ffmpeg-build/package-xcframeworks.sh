@@ -71,6 +71,31 @@ fix_install_names() {  # binary name
   done
 }
 
+# The dSYMs carry the level Android ships (Play Console's SYMBOL_TABLE): the
+# full symbol table, static functions included, so crashes show function names
+# but no line numbers. Full DWARF would add about 70 MB to the zip every pod
+# install downloads; rebuild from the source bundle when you need it. The debug
+# map comes off a copy first, so the result is the same on every machine:
+# otherwise dsymutil adds the DWARF of whatever object files exist here.
+make_dsym() {  # unstripped-binary out.dSYM
+  local tmp="$STAGE/nodebug/$(basename "$1")" log="$STAGE/dsymutil.log" want got
+  rm -rf "$STAGE/nodebug"
+  mkdir -p "$STAGE/nodebug"
+  cp "$1" "$tmp"
+  strip -S "$tmp"
+  dsymutil "$tmp" -o "$2" > "$log" 2>&1 || { cat "$log"; die "dsymutil failed on $1"; }
+  # A "no debug symbols" warning per architecture is expected; show anything else.
+  grep -v 'warning: no debug symbols in executable' "$log" || true
+  # Re-link data for mergeable libraries, which these are not; it names build paths.
+  rm -rf "$2/Contents/Resources/Relocations"
+  # Every defined symbol of the unstripped binary must be in the dSYM, for each
+  # architecture (without -arch all, nm shows only the host's of a fat file).
+  want="$(nm -arch all "$1" | awk 'NF == 3' | sort | cksum)"
+  got="$(nm -arch all "$2/Contents/Resources/DWARF/$(basename "$1")" | awk 'NF == 3' | sort | cksum)"
+  [ "$want" = "$got" ] || die "$2 lacks symbols of $1"
+  rm -rf "$STAGE/nodebug"
+}
+
 make_framework() {  # dir name binary-in headers-dir version platform
   local fw="$1/$2.framework"
   mkdir -p "$fw/Headers"
@@ -79,9 +104,8 @@ make_framework() {  # dir name binary-in headers-dir version platform
   cp -R "$4/." "$fw/Headers/"
   write_plist "$fw/Info.plist" "$2" "$5" "$6"
   fix_install_names "$fw/$2" "$2"
-  # dSYM from the unstripped binary, then strip local symbols only.
-  dsymutil "$fw/$2" -o "$1/$2.framework.dSYM"
-  strip -x "$fw/$2"
+  make_dsym "$fw/$2" "$1/$2.framework.dSYM"
+  strip -x "$fw/$2"   # local symbols only; the dSYM keeps them
   # install_name_tool and strip invalidate the linker's ad-hoc signature, and
   # arm64 code must be signed to load. The app re-signs on embed for devices.
   codesign --force --sign - --timestamp=none "$fw"
@@ -133,6 +157,13 @@ for fwbin in "$STAGE"/device/*.framework/lib* "$STAGE"/simulator/*.framework/lib
   leaked="$(nm -gUj "$fwbin" | grep -vE '^$|:$|^_(av|sws_|swscale_|swr_|swresample_)' | sort -u || true)"
   if [ -n "$leaked" ]; then
     echo "FAIL: $fwbin exports non-FFmpeg symbols: $(echo "$leaked" | head -10 | tr '\n' ' ')" >&2
+    fail=1
+  fi
+  # The dSYM must belong to this binary: the same UUID for each architecture.
+  want="$(dwarfdump --uuid "$fwbin" | awk '{print $2, $3}' | sort)"
+  got="$(dwarfdump --uuid "$(dirname "$fwbin").dSYM" | awk '{print $2, $3}' | sort)"
+  if [ -z "$want" ] || [ "$want" != "$got" ]; then
+    echo "FAIL: the dSYM of $fwbin does not match it (binary: $want; dSYM: $got)" >&2
     fail=1
   fi
   vtool -show-build "$fwbin" | grep -E 'platform|minos' | sed "s|^|$(basename "$(dirname "$fwbin")"): |"

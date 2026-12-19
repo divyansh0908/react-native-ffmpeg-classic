@@ -459,11 +459,17 @@ For each library and slice:
 4. Write `Info.plist` with `CFBundleExecutable`, `CFBundleIdentifier`,
    `CFBundlePackageType=FMWK`, `CFBundleShortVersionString`, and
    **`MinimumOSVersion=15.1`**. A mismatch here is a common App Store rejection.
-5. Run `dsymutil` before stripping.
+5. Make the dSYM before stripping, at the level Android ships: the full symbol
+   table (static functions included), so crashes show function names but no
+   line numbers. Full DWARF would add about 70 MB to the iOS zip. Run
+   `strip -S` on a copy first, so `dsymutil` reads no object files: the result
+   is then the same on every machine (Apple's linker leaves DWARF in the `.o`
+   files, which exist only where the slice was built).
 6. Merge the simulator slices with `lipo -create`, then run
    `xcodebuild -create-xcframework -framework … -debug-symbols /abs/X.dSYM … -output libavcodec.xcframework`.
 7. Checks: `otool -L` shows only `@rpath/…` and system paths; `vtool -show-build`
-   shows platform IOS for device and IOSSIMULATOR for simulator, with minos 15.1.
+   shows platform IOS for device and IOSSIMULATOR for simulator, with minos 15.1;
+   each dSYM has every symbol of the unstripped binary and the shipped binary's UUIDs.
 
 ### 6.4 VideoToolbox and AudioToolbox
 

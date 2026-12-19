@@ -13,7 +13,7 @@ PKG="${PKG:-com.ffmpegclassic.example}"
 ART="ci-artifacts"
 mkdir -p "$ART"
 
-adb wait-for-device
+timeout 120 adb wait-for-device || { echo "error: no device connected after 2 minutes" >&2; exit 1; }
 echo "Device: $(adb shell getprop ro.product.model) / Android $(adb shell getprop ro.build.version.release) / ABI $(adb shell getprop ro.product.cpu.abi) / page size $(adb shell getconf PAGE_SIZE)"
 
 adb install -r "$APK" > /dev/null
