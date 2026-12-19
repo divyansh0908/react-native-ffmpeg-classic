@@ -44,6 +44,11 @@ for slice in $SLICES; do
 
   flags=()
   while IFS= read -r f; do flags+=("$f"); done < <(common_flags; variant_flags)
+
+  # iconv lives in Apple's libiconv, not in libSystem. With --disable-autodetect
+  # FFmpeg only probes libc for it and never adds -liconv itself, yet keeps
+  # --enable-iconv on when that probe fails, so libavcodec would not link.
+  # --extra-libs puts -liconv on every library's link line (and the probe's).
   (
     cd "$build"
     "$SRC/configure" \
@@ -57,6 +62,7 @@ for slice in $SLICES; do
       --enable-zlib \
       --enable-bzlib \
       --enable-iconv \
+      --extra-libs=-liconv \
       --enable-videotoolbox \
       --enable-audiotoolbox \
       "${flags[@]}" \

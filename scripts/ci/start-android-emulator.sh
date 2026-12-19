@@ -14,9 +14,14 @@ mkdir -p "$(dirname "$LOG")"
 
 [ -w /dev/kvm ] || { echo "error: /dev/kvm is not usable; the emulator would be far too slow" >&2; exit 1; }
 
-yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
-echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd --force \
-  --name rnff-ci --package "$IMAGE" --device pixel_6 > /dev/null
+# The license answers come from a process substitution, not `yes |`: once
+# sdkmanager exits, yes fails with a broken pipe (exit 1 where SIGPIPE is
+# ignored, as on GitHub's runners), and pipefail would report that failure.
+"$SDK/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$IMAGE" < <(yes) > /dev/null
+image_dir="$SDK/$(printf '%s' "$IMAGE" | tr ';' '/')"
+[ -d "$image_dir" ] || { echo "error: sdkmanager did not install $IMAGE (no $image_dir)" >&2; exit 1; }
+"$SDK/cmdline-tools/latest/bin/avdmanager" create avd --force \
+  --name rnff-ci --package "$IMAGE" --device pixel_6 <<< no > /dev/null
 
 export PATH="$SDK/platform-tools:$PATH"
 nohup "$SDK/emulator/emulator" -avd rnff-ci -no-window -no-audio -no-boot-anim \
