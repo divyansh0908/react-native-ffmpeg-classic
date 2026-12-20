@@ -73,6 +73,7 @@ for slice in $SLICES; do
   make -C "$build" -j"$JOBS" > "$build/make.log" 2>&1 || { tail -60 "$build/make.log"; die "make failed for $slice"; }
   make -C "$build" install DESTDIR="$destdir" > "$build/install.log" 2>&1 || { tail -40 "$build/install.log"; die "make install failed for $slice"; }
   mv "$destdir/usr/local" "$stage"
+  T_CC="$T_CC" T_CFLAGS="$T_CFLAGS" "$HERE/build-tools.sh" "$build" "$stage" ios
   cp "$build/config.h" "$stage/config.h.txt"
 
   "$HERE/license-gate.sh" ios "$build" "$stage"/lib/lib*.dylib

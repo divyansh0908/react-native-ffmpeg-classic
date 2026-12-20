@@ -12,7 +12,7 @@ set(RNFF_ABI_DIR "${RNFF_ANDROID_DIR}/${ANDROID_ABI}")
 # Every FFmpeg library the package ships. AGP packages IMPORTED shared
 # libraries into the APK by itself, so they must NOT also be listed in any
 # jniLibs directory.
-set(RNFF_FFMPEG_LIBS avutil swresample swscale avcodec avformat avfilter)
+set(RNFF_FFMPEG_LIBS avutil swresample swscale avcodec avformat avfilter fftools)
 set(RNFF_IMPORTED_TARGETS "")
 foreach(lib IN LISTS RNFF_FFMPEG_LIBS)
   if(NOT EXISTS "${RNFF_ABI_DIR}/lib/lib${lib}_rnff.so")

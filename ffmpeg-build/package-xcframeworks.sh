@@ -24,7 +24,7 @@ done
 
 # Libraries present in this variant, in dependency order.
 LIBS=()
-for lib in avutil swresample swscale avcodec avformat avfilter; do
+for lib in avutil swresample swscale avcodec avformat avfilter fftools; do
   [ -e "$WORK/ios/$DEVICE/install/lib/lib$lib.dylib" ] && LIBS+=("$lib")
 done
 [ "${#LIBS[@]}" -gt 0 ] || die "no FFmpeg dylibs found"
@@ -113,7 +113,7 @@ make_framework() {  # dir name binary-in headers-dir version platform
 
 for lib in "${LIBS[@]}"; do
   name="lib$lib"
-  version="$(lib_version "$lib")"
+  if [ "$lib" = fftools ]; then version=1.0.0; else version="$(lib_version "$lib")"; fi
   log "$name $version"
 
   dev_bin="$(real_dylib "$WORK/ios/$DEVICE/install/lib" "$lib")"
@@ -154,7 +154,7 @@ for fwbin in "$STAGE"/device/*.framework/lib* "$STAGE"/simulator/*.framework/lib
   done
   # Only FFmpeg's API may be exported (configure turns libav*.v into an
   # -exported_symbols_list); a symbol of a library compiled in must not be.
-  leaked="$(nm -gUj "$fwbin" | grep -vE '^$|:$|^_(av|sws_|swscale_|swr_|swresample_)' | sort -u || true)"
+  leaked="$(nm -gUj "$fwbin" | grep -vE '^$|:$|^_(rnff_execute$|av|sws_|swscale_|swr_|swresample_)' | sort -u || true)"
   if [ -n "$leaked" ]; then
     echo "FAIL: $fwbin exports non-FFmpeg symbols: $(echo "$leaked" | head -10 | tr '\n' ' ')" >&2
     fail=1

@@ -23,7 +23,7 @@ adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&
 
 for _ in $(seq 1 90); do
   adb logcat -d -s ReactNativeJS:V > "$ART/android-reactnativejs.log" 2>&1 || true
-  grep -q 'RNFF_BUILD_INFO' "$ART/android-reactnativejs.log" && break
+  grep -Eq 'RNFF_ENGINE_(OK|ERROR)|RNFF_BUILD_INFO_ERROR' "$ART/android-reactnativejs.log" && break
   sleep 1
 done
 sleep 2
@@ -31,7 +31,7 @@ adb logcat -d > "$ART/android-logcat.log" 2>&1 || true
 adb exec-out screencap -p > "$ART/android-screenshot.png" || true
 
 echo "---- RNFF lines ----"
-grep -E 'RNFF_(BUILD_INFO|CONFIGURATION)' "$ART/android-reactnativejs.log" || true
+grep -E 'RNFF_(BUILD_INFO|CONFIGURATION|ENGINE)' "$ART/android-reactnativejs.log" || true
 
 # Only our process counts: system apps log unrelated dlopen errors all the time.
 if grep -A2 'FATAL EXCEPTION' "$ART/android-logcat.log" | grep "Process: $PKG" >/dev/null; then
@@ -54,3 +54,5 @@ fi
 python3 "$(dirname "$0")/check-build-info.py" "$ART/android-reactnativejs.log" ||
   { echo "error: the build info check failed (see $ART/)"; exit 1; }
 echo "OK: Android app loaded the C++ TurboModule; every FFmpeg library reports LGPL version 2.1 or later"
+
+grep -q RNFF_ENGINE_OK "$ART/android-reactnativejs.log" || { echo "Engine smoke test failed"; exit 1; }

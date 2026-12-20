@@ -79,6 +79,8 @@ EOF
   printf '  %-21s  %s\n' "ffmpeg-$FFMPEG_TAG/" "FFmpeg $FFMPEG_TAG, commit $FFMPEG_COMMIT"
   cat <<EOF
                          of $FFMPEG_REPO, unmodified.
+                         build-tools.sh patches private copies of fftools using
+                         ffmpeg-build/patches/fftools/prepare.py.
   externals/             The upstream source tarball of each library compiled in:
 EOF
   for row in "dav1d $DAV1D_VERSION|$DAV1D_URL|$DAV1D_SHA256" \

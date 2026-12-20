@@ -5,10 +5,21 @@
  * @format
  */
 
-import { useMemo } from 'react';
-import { ScrollView, StatusBar, StyleSheet, Text, useColorScheme } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Button,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  useColorScheme,
+} from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { getBuildInfo, type BuildInfo } from 'react-native-ffmpeg-classic';
+import {
+  execute,
+  getBuildInfo,
+  type BuildInfo,
+} from 'react-native-ffmpeg-classic';
 
 type Result = { ok: true; info: BuildInfo } | { ok: false; error: string };
 
@@ -29,6 +40,60 @@ function readBuildInfo(): Result {
 }
 
 function App() {
+  const [status, setStatus] = useState('Starting audio test');
+  const current = useRef<ReturnType<typeof execute> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    async function test() {
+      let reports = 0;
+      const first = execute(
+        [
+          '-filter_complex',
+          'sine=duration=1',
+          '-c:a',
+          'libopus',
+          '-f',
+          'null',
+          '-',
+        ],
+        {
+          onProgress: event => {
+            reports++;
+            setStatus('Encoded ' + event.outTimeUs + ' µs');
+          },
+        },
+      );
+      current.current = first;
+      const result = await first.result;
+      if (!alive) return;
+      if (result.returnCode || !reports)
+        throw Error('Audio test failed or no progress');
+      const second = execute([
+        '-filter_complex',
+        'sine=duration=3600',
+        '-f',
+        'null',
+        '-',
+      ]);
+      current.current = second;
+      second.cancel();
+      if (!(await second.result).cancelled) throw Error('Cancel failed');
+      if (!alive) return;
+      current.current = null;
+      setStatus('Opus transcode, progress and cancel passed');
+      console.log('RNFF_ENGINE_OK');
+    }
+    test().catch(error => {
+      if (alive) {
+        setStatus(String(error));
+        console.log('RNFF_ENGINE_ERROR ' + String(error));
+      }
+    });
+    return () => {
+      alive = false;
+      current.current?.cancel();
+    };
+  }, []);
   const isDarkMode = useColorScheme() === 'dark';
   const result = useMemo(readBuildInfo, []);
   const color = { color: isDarkMode ? '#fff' : '#000' };
@@ -39,6 +104,11 @@ function App() {
       <SafeAreaView style={styles.container}>
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={[styles.title, color]}>react-native-ffmpeg-classic</Text>
+          <Text style={color}>{status}</Text>
+          <Button
+            title="Cancel session"
+            onPress={() => current.current?.cancel()}
+          />
           {result.ok ? (
             <>
               <Text testID="license" style={[styles.big, color]}>
@@ -49,15 +119,22 @@ function App() {
               </Text>
               <Text style={[styles.mono, color]}>
                 {Object.entries(result.info.libraries)
-                  .map(([name, lib]) => `lib${name} ${lib.version}: ${lib.license}`)
+                  .map(
+                    ([name, lib]) =>
+                      `lib${name} ${lib.version}: ${lib.license}`,
+                  )
                   .join('\n')}
               </Text>
               <Text style={[styles.mono, color]}>
                 {Object.entries(result.info.components)
-                  .map(([name, present]) => `${present ? 'yes' : 'NO '}  ${name}`)
+                  .map(
+                    ([name, present]) => `${present ? 'yes' : 'NO '}  ${name}`,
+                  )
                   .join('\n')}
               </Text>
-              <Text style={[styles.mono, color]}>{result.info.configuration}</Text>
+              <Text style={[styles.mono, color]}>
+                {result.info.configuration}
+              </Text>
             </>
           ) : (
             <Text testID="error" style={styles.error}>

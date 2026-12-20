@@ -10,6 +10,10 @@
 #endif
 
 #include <memory>
+#include <vector>
+#include <mutex>
+#include <atomic>
+#include <map>
 #include <string>
 
 namespace facebook::react {
@@ -22,6 +26,18 @@ class NativeFFmpegClassic : public NativeFFmpegClassicCxxSpec<NativeFFmpegClassi
   explicit NativeFFmpegClassic(std::shared_ptr<CallInvoker> jsInvoker);
 
   std::string getBuildInfo(jsi::Runtime &rt);
+  ~NativeFFmpegClassic() override;
+  AsyncPromise<int> execute(jsi::Runtime &rt, int id, std::vector<std::string> args);
+  void cancel(jsi::Runtime &, int id);
+  AsyncPromise<std::string> probe(jsi::Runtime &rt, std::string path);
+  void setLogLevel(jsi::Runtime &, int level);
+ private:
+  struct State {
+    std::mutex lock;
+    std::map<int, std::shared_ptr<std::atomic_bool>> jobs;
+    NativeFFmpegClassic *owner = nullptr;
+  };
+  std::shared_ptr<State> state = std::make_shared<State>();
 };
 
 } // namespace facebook::react

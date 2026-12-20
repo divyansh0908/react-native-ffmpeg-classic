@@ -20,8 +20,11 @@ mkdir -p "$(dirname "$LOG")"
 "$SDK/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$IMAGE" < <(yes) > /dev/null
 image_dir="$SDK/$(printf '%s' "$IMAGE" | tr ';' '/')"
 [ -d "$image_dir" ] || { echo "error: sdkmanager did not install $IMAGE (no $image_dir)" >&2; exit 1; }
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-${RUNNER_TEMP:-$HOME/.android}/avd}"
+mkdir -p "$ANDROID_AVD_HOME"
 "$SDK/cmdline-tools/latest/bin/avdmanager" create avd --force \
   --name rnff-ci --package "$IMAGE" --device pixel_6 <<< no > /dev/null
+test -s "$ANDROID_AVD_HOME/rnff-ci.ini" || { echo "Missing rnff-ci.ini in $ANDROID_AVD_HOME" >&2; exit 1; }
 
 # The emulator quits at once unless 1.2 times the userdata partition is free on
 # the AVD's disk. avdmanager gives this image 10 GB (12 GB free needed, more

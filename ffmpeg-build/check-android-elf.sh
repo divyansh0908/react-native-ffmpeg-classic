@@ -31,7 +31,7 @@ for so in "$@"; do
   # library leaking out, which would clash with another copy in the app.
   leaked="$("$readelf" --dyn-syms -W "$so" |
     awk '($5 == "GLOBAL" || $5 == "WEAK") && $7 != "UND" { sub(/@.*/, "", $8); print $8 }' |
-    grep -vE '^(av|sws_|swscale_|swr_|swresample_)' || true)"
+    grep -vE '^(rnff_execute$|av|sws_|swscale_|swr_|swresample_)' || true)"
   if [ -n "$leaked" ]; then
     echo "check-android-elf: FAIL: $name exports non-FFmpeg symbols: $(echo "$leaked" | head -10 | tr '\n' ' ')" >&2
     fail=1

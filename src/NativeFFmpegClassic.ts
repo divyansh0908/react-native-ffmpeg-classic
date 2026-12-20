@@ -1,11 +1,24 @@
-import type { TurboModule } from 'react-native';
+import type { TurboModule, CodegenTypes } from 'react-native';
 import { TurboModuleRegistry } from 'react-native';
 
-// Codegen spec. The file name must start with "Native" or codegen ignores it.
-// Build information only, until the engine lands (PLAN.md section 8).
+export type LogEvent = { sessionId: number; level: number; message: string };
+export type ProgressEvent = {
+  sessionId: number;
+  frame: number;
+  fps: number;
+  outTimeUs: number;
+  totalSizeBytes: number;
+  bitrateKbps: number;
+  speed: number;
+};
 export interface Spec extends TurboModule {
-  /** JSON: BuildInfo in index.ts */
   getBuildInfo(): string;
+  execute(sessionId: number, args: ReadonlyArray<string>): Promise<number>;
+  cancel(sessionId: number): void;
+  probe(path: string): Promise<string>;
+  setLogLevel(level: number): void;
+  readonly onLog: CodegenTypes.EventEmitter<LogEvent>;
+  readonly onProgress: CodegenTypes.EventEmitter<ProgressEvent>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('NativeFFmpegClassic');

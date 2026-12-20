@@ -74,6 +74,7 @@ for abi in $ABIS; do
   # but not the DWARF debug info go to prebuilt/symbols, for symbolicating
   # crashes: the level Play Console calls SYMBOL_TABLE. Full DWARF is about
   # 100 MB per ABI; rebuild from the source bundle when you need it.
+  T_CC="$T_CC" BUILD_SUFFIX="$BUILD_SUFFIX" "$HERE/build-tools.sh" "$build" "$stage" android
   symbols="$ROOT/prebuilt/symbols/android/$abi"
   rm -rf "$out" "$symbols"
   mkdir -p "$out/lib" "$symbols"

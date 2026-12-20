@@ -38,14 +38,14 @@ sleep 3
 
 xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID"
 for _ in $(seq 1 90); do
-  grep -q 'RNFF_BUILD_INFO' "$ART/ios-device.log" && break
+  grep -Eq 'RNFF_ENGINE_(OK|ERROR)|RNFF_BUILD_INFO_ERROR' "$ART/ios-device.log" && break
   sleep 1
 done
 sleep 2
 xcrun simctl io "$DEVICE_ID" screenshot "$ART/ios-screenshot.png" || true
 
 echo "---- RNFF lines ----"
-grep -E 'RNFF_(BUILD_INFO|CONFIGURATION)' "$ART/ios-device.log" || true
+grep -E 'RNFF_(BUILD_INFO|CONFIGURATION|ENGINE)' "$ART/ios-device.log" || true
 
 if grep -q 'RNFF_BUILD_INFO_ERROR' "$ART/ios-device.log"; then
   echo "::error::The module threw (see ios-device.log)"; exit 1
@@ -55,3 +55,5 @@ if ! python3 "$(dirname "$0")/check-build-info.py" "$ART/ios-device.log"; then
   exit 1
 fi
 echo "OK: iOS app loaded the C++ TurboModule; every FFmpeg library reports LGPL version 2.1 or later"
+
+grep -q RNFF_ENGINE_OK "$ART/ios-device.log" || { echo "Engine smoke test failed"; exit 1; }

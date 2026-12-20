@@ -61,11 +61,13 @@ react-native-ffmpeg-classic: third-party notices
 FFmpeg $FFMPEG_TAG build, variant "$VARIANT"
 
 The FFmpeg libraries in this release (libavutil, libswresample, libswscale,
-libavcodec, libavformat, libavfilter) are built from unmodified FFmpeg source
+libavcodec, libavformat, libavfilter and the modified libfftools) are built
 under the GNU Lesser General Public License, version 2.1 or later, with no
 GPL, nonfree or version 3 parts. The libraries below are compiled into them.
 Their exact sources, the build scripts and every configure line are published
 with each release as ffmpeg-source-<release>.tar.xz.
+The embedding changes to fftools are in ffmpeg-build/patches/fftools.
+They add session reset, logging, progress and cancellation and remove signal handlers.
 
 Suggested credit for an app's About or Licenses screen:
   This software uses libraries from the FFmpeg project under the LGPLv2.1.

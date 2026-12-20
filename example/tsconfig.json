@@ -1,5 +1,11 @@
 {
   "extends": "@react-native/typescript-config",
   "include": ["**/*.ts", "**/*.tsx"],
+  "compilerOptions": {
+    "paths": {
+      "react-native-ffmpeg-classic": ["../src/index.ts"],
+      "react-native": ["./node_modules/react-native/types_generated/index.d.ts"]
+    }
+  },
   "exclude": ["**/node_modules", "**/Pods"]
 }

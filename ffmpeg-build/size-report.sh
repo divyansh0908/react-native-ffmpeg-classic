@@ -12,7 +12,7 @@ source "$HERE/lib/common.sh"
 python3 - "$ROOT/prebuilt/android" "$VARIANT" $ANDROID_ABIS <<'EOF'
 import os, sys, zlib
 base, variant, abis = sys.argv[1], sys.argv[2], sys.argv[3:]
-libs = ["avutil", "swresample", "swscale", "avcodec", "avformat", "avfilter"]
+libs = ["avutil", "swresample", "swscale", "avcodec", "avformat", "avfilter", "fftools"]
 mb = lambda n: f"{n / 1048576:6.2f}"
 print(f"FFmpeg variant '{variant}': MB installed / MB compressed (zlib -9)")
 print(f"{'library':<14}" + "".join(f"{abi:>18}" for abi in abis))

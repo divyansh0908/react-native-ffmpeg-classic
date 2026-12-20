@@ -25,13 +25,13 @@ case "$platform" in
   android)
     for abi in $ANDROID_ABIS; do
       d="$ROOT/prebuilt/android/$abi"
-      ls "$d"/lib/libavcodec"$BUILD_SUFFIX".so >/dev/null 2>&1 ||
+      ls "$d"/lib/libfftools"$BUILD_SUFFIX".so >/dev/null 2>&1 ||
         die "$abi is not built (run ffmpeg-build/build-android.sh); a release needs every ABI"
       configure_line "$d/config.h.txt" "$DIST/configure-lines/android-$abi.txt"
     done
     ;;
   ios)
-    ls -d "$ROOT"/prebuilt/ios/libavcodec.xcframework >/dev/null 2>&1 ||
+    ls -d "$ROOT"/prebuilt/ios/libfftools.xcframework >/dev/null 2>&1 ||
       die "no XCFrameworks (run build-ios.sh and package-xcframeworks.sh)"
     for slice in $IOS_SLICES; do
       configure_line "$WORK/ios/$slice/install/config.h.txt" "$DIST/configure-lines/$slice.txt"

@@ -1,5 +1,5 @@
 {
-  "version": "phase0",
+  "version": "local-full",
   "android": { "url": null, "sha256": null },
   "ios": { "url": null, "sha256": null }
 }
