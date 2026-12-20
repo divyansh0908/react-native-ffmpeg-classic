@@ -34,7 +34,10 @@ if [ "$installed" != true ]; then
 fi
 adb logcat -c
 adb shell am force-stop "$PKG"
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+# Launch the declared activity directly; monkey can fail while the launcher
+# is rebuilding its package index on the first boot.
+timeout 90 adb shell am start -W -n "$PKG/.MainActivity" ||
+  { timeout 15 adb logcat -d > "$ART/android-logcat.log" || true; exit 1; }
 
 for _ in $(seq 1 90); do
   timeout 15 adb logcat -d -s ReactNativeJS:V > "$ART/android-reactnativejs.log" 2>&1 ||
@@ -46,6 +49,9 @@ sleep 2
 timeout 15 adb logcat -d > "$ART/android-logcat.log" 2>&1 || true
 timeout 15 adb exec-out screencap -p > "$ART/android-screenshot.png" || true
 
+if ! grep -q RNFF_ENGINE_OK "$ART/android-reactnativejs.log"; then
+  grep -E 'Fatal signal|FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed|ReactNativeJS|libfftools|libappmodules' "$ART/android-logcat.log" | tail -60 || true
+fi
 echo "---- RNFF lines ----"
 grep -E 'RNFF_(BUILD_INFO|CONFIGURATION|ENGINE)' "$ART/android-reactnativejs.log" || true
 

@@ -36,7 +36,7 @@ LOG_PID=$!
 trap 'kill $LOG_PID 2>/dev/null || true' EXIT
 sleep 3
 
-xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID"
+xcrun simctl launch --stdout="$PWD/$ART/ios-stdout.log" --stderr="$PWD/$ART/ios-stderr.log" "$DEVICE_ID" "$BUNDLE_ID"
 for _ in $(seq 1 90); do
   grep -Eq 'RNFF_ENGINE_(OK|ERROR)|RNFF_BUILD_INFO_ERROR' "$ART/ios-device.log" && break
   sleep 1
@@ -44,6 +44,14 @@ done
 sleep 2
 xcrun simctl io "$DEVICE_ID" screenshot "$ART/ios-screenshot.png" || true
 
+if ! grep -q RNFF_ENGINE_OK "$ART/ios-device.log"; then
+  tail -35 "$ART/ios-stderr.log" "$ART/ios-device.log" || true
+  find "$HOME/Library/Logs/DiagnosticReports" -name "$EXE*.ips" -exec cp {} "$ART" \; || true
+  for report in "$ART"/*.ips; do
+    [ -f "$report" ] || continue
+    grep -E '"termination"|"exception"|"asi"' "$report" | cut -c1-1400 || true
+  done
+fi
 echo "---- RNFF lines ----"
 grep -E 'RNFF_(BUILD_INFO|CONFIGURATION|ENGINE)' "$ART/ios-device.log" || true
 
