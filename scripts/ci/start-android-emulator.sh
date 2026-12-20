@@ -58,6 +58,7 @@ done
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+[ "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = 16384 ] || fail "expected a 16 KB emulator"
 echo "Booted: Android $(adb shell getprop ro.build.version.release | tr -d '\r')," \
   "page size $(adb shell getconf PAGE_SIZE | tr -d '\r')," \
   "/data $(adb shell df -h /data | awk 'NR == 2 { print $2 }')"

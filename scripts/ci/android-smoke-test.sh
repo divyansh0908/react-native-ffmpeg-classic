@@ -19,9 +19,14 @@ echo "Device: $(adb shell getprop ro.product.model) / Android $(adb shell getpro
 # PackageManager may restart during first boot. A non-streamed install also
 # avoids losing the APK when the emulator closes a streaming install pipe.
 installed=false
-for attempt in 1 2 3; do
+for attempt in 1 2 3 4; do
   if timeout 15 adb shell pm path android | grep '^package:' >/dev/null &&
-     timeout 180 adb install --no-streaming -r "$APK"; then
+     user_id="$(timeout 15 adb shell am get-current-user | tr -d '\r')" &&
+     [[ "$user_id" =~ ^[0-9]+$ ]] &&
+     timeout 180 adb install --no-streaming --user "$user_id" -r "$APK" &&
+     timeout 15 adb shell pm path --user "$user_id" "$PKG" | grep '^package:' &&
+     timeout 15 adb shell cmd package resolve-activity --brief --user "$user_id" \
+       -n "$PKG/.MainActivity" | grep -F "$PKG/"; then
     installed=true
     break
   fi
@@ -32,11 +37,12 @@ if [ "$installed" != true ]; then
   timeout 15 adb logcat -d > "$ART/android-logcat.log" 2>&1 || true
   exit 1
 fi
+timeout 15 adb logcat -d > "$ART/android-install.log" || true
 adb logcat -c
-adb shell am force-stop "$PKG"
+adb shell am force-stop --user "$user_id" "$PKG"
 # Launch the declared activity directly; monkey can fail while the launcher
 # is rebuilding its package index on the first boot.
-timeout 90 adb shell am start -W -n "$PKG/.MainActivity" ||
+timeout 90 adb shell am start -W --user "$user_id" -n "$PKG/.MainActivity" ||
   { timeout 15 adb logcat -d > "$ART/android-logcat.log" || true; exit 1; }
 
 for _ in $(seq 1 90); do

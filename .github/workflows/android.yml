@@ -155,8 +155,8 @@ jobs:
             "$AGENT_TOOLSDIRECTORY/CodeQL" "$ANDROID_HOME/ndk"
           df -h /
 
-      - name: Start emulator (API 37, 16 KB pages)
-        run: scripts/ci/start-android-emulator.sh
+      - name: Start emulator (API 35, 16 KB pages)
+        run: scripts/ci/start-android-emulator.sh "system-images;android-35;google_apis_ps16k;x86_64"
 
       - name: Run in emulator and check the build info
         run: |
