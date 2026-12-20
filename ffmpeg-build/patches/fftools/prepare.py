@@ -28,6 +28,11 @@ for src in Path('src/fftools').glob('*.c'):
         s += '    filter_hw_device = NULL; stdin_interaction = 0;\n}\n'
         s = s.replace('term_init();','(void)0;').replace('signal(SIGINT, SIG_DFL);','(void)0;')
     if src.name == 'ffmpeg.c':
+        # Android owns the app Binder pool. The CLI tries to shrink it and aborts.
+        binder_init = "android_binder_threadpool_init_if_required();"
+        if s.count(binder_init) != 1:
+            raise RuntimeError("Review Android Binder initialization in fftools")
+        s = s.replace(binder_init, "(void)0;")
         a = s.index('static void\nsigterm_handler(')
         b = s.index('/* read a key without blocking */', a)
         s = s[:a] + 'void term_init(void) {}\n' + s[b:]
