@@ -124,6 +124,12 @@ jobs:
         working-directory: example
         run: npm ci
 
+      - name: Check TypeScript and session behavior
+        working-directory: example
+        run: |
+          ./node_modules/.bin/tsc --noEmit
+          ./node_modules/.bin/jest --runInBand
+
       - name: Build example app (release, all four ABIs)
         working-directory: example/android
         run: |
@@ -131,7 +137,7 @@ jobs:
           RNFF_PREBUILT_DIR="$RUNNER_TEMP/rnff" ./gradlew assembleRelease --no-daemon
           apk=app/build/outputs/apk/release/app-release.apk
           ls -l "$apk"
-          unzip -lv "$apk" 'lib/*/libav*' 'lib/*/libsw*' | awk 'NR > 3 && $8 ~ /^lib\// { printf "%-40s %8.2f MB in the APK, %8.2f MB installed\n", $8, $3 / 1048576, $1 / 1048576 }'
+          unzip -lv "$apk" 'lib/*/libav*' 'lib/*/libsw*' 'lib/*/libfftools*' | awk 'NR > 3 && $8 ~ /^lib\// { printf "%-40s %8.2f MB in the APK, %8.2f MB installed\n", $8, $3 / 1048576, $1 / 1048576 }'
 
       - name: Enable KVM
         run: |

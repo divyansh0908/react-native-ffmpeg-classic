@@ -59,7 +59,8 @@ jobs:
               f.write("\n")
           EOF
           cat prebuilt.json
-          files="android-$VARIANT.zip android-$VARIANT-symbols.zip ios-$VARIANT.zip ffmpeg-source-$GITHUB_REF_NAME.tar.xz THIRD_PARTY_NOTICES.txt prebuilt.json"
+          npm_archive="$(node ../scripts/ci/pack-npm.mjs .)"
+          files="$npm_archive android-$VARIANT.zip android-$VARIANT-symbols.zip ios-$VARIANT.zip ffmpeg-source-$GITHUB_REF_NAME.tar.xz THIRD_PARTY_NOTICES.txt prebuilt.json"
           ls -l $files
           sha256sum $files > SHA256SUMS
           cat SHA256SUMS

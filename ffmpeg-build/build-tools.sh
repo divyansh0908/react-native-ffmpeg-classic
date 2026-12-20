@@ -18,7 +18,7 @@ android)
   flags=(-shared -Wl,--version-script=rnff.map,-soname,libfftools_rnff.so,-z,max-page-size=16384,--no-undefined -lm -ldl -lz)
   out=libfftools_rnff.so ;;
 ios)
-  flags=(-dynamiclib -Wl,-exported_symbol,_rnff_execute,-install_name,@rpath/libfftools.dylib -liconv -lz)
+  flags=(-dynamiclib -Wl,-headerpad_max_install_names -Wl,-exported_symbol,_rnff_execute,-install_name,@rpath/libfftools.dylib -liconv -lz)
   out=libfftools.dylib ;;
 host)
   flags=(-shared -lm -Wl,--no-undefined)

@@ -1,13 +1,66 @@
 # react-native-ffmpeg-classic
 
-LGPL-2.1-only FFmpeg for React Native (>= 0.87, New Architecture), implemented
+FFmpeg built under LGPL-2.1-or-later for React Native (>= 0.87, New Architecture), implemented
 as a pure C++ Turbo Native Module. See [PLAN.md](PLAN.md) for the design.
 
-**Status: Phase 1 (binary pipeline).** FFmpeg n9.1 builds in full, with dav1d,
-LAME, Opus and libwebp, for 4 Android ABIs and 3 iOS slices, from the pins in
-`ffmpeg-build/versions.env`. The module exposes `getBuildInfo()` only, which
-reports every library's version and license and probes the components the
-package promises. The ffmpeg engine and its JS API come in Phases 2 and 3.
+**Prerelease.** The full build contains FFmpeg n9.1, dav1d, LAME, Opus and
+libwebp. Android supports four ABIs from API 24. iOS supports arm64 devices
+and arm64 and x86_64 simulators from iOS 15.1. Use a native build or an Expo
+development build. Expo Go cannot load these native libraries.
+
+## Transcode and inspect a file
+
+Use the source build below until release archives are available. The local
+checkout has no download URLs. A release tarball includes a verified manifest
+for Gradle and CocoaPods. Rebuild the native app after changing the package.
+
+```ts
+import FFmpeg from 'react-native-ffmpeg-classic';
+
+async function convert(input: string, output: string) {
+  const info = await FFmpeg.probe(input);
+  console.log(info.durationUs, info.streams);
+  const session = FFmpeg.execute(
+    ['-n', '-i', input, '-vn', '-c:a', 'libopus', '-b:a', '96k', output],
+    {
+      onProgress: ({ outTimeUs }) => console.log(outTimeUs),
+      onLog: ({ message }) => console.log(message),
+    },
+  );
+  // In a cancel button handler, call session.cancel().
+  const { returnCode, cancelled } = await session.result;
+  if (!cancelled && returnCode !== 0) throw new Error('FFmpeg failed: ' + returnCode);
+}
+```
+
+Use a fresh output path ending in `.opus` for this example. Supply plain paths
+or local `file://` URLs. Export Photos assets and Android content URIs into
+app storage first. Inputs and output locations must be trusted. Network
+protocols are disabled. Arguments exclude the executable name. Use
+`FFmpeg.parseCommand` for quoted text, with no shell expansion.
+
+One command runs at a time. Cancellation is cooperative and returns 255.
+A cancelled job may leave a partial file. Probe runs on a separate worker
+and rejects on input errors. Its result includes the container format,
+duration in microseconds (null if unknown), and each stream's codec, type,
+dimensions, sample rate, channels and display rotation in degrees when available.
+Use `FFmpeg.setLogLevel(24)` to limit future commands to warnings and errors.
+Interactive stdin, reports, progress URLs and process-wide CPU or allocation
+settings are unsupported. Diagnostic logs may include file paths.
+
+`FFmpeg.getBuildInfo()` reports library versions, licenses and registered
+components. Check hardware availability on each device. For example, select
+`h264_mediacodec` on Android or `h264_videotoolbox` on iOS. A registered
+encoder can still fail to open, especially when an app is backgrounded.
+
+## Engine checks
+
+Run `host-tests/run.sh` on Linux with GCC, G++, make, NASM and Python 3.
+It builds a small WAV test configuration, audits the writable symbol list,
+runs 500 sessions in one process and compares audio output with the standalone
+CLI. Set `SANITIZE=address,undefined` or `SANITIZE=thread` for separate builds.
+The mobile smoke tests use the full binaries, encode generated audio with
+Opus, check progress delivery and cancel a second session.
 
 ## Layout
 
@@ -66,7 +119,25 @@ A release APK bundles its JS, so it needs no Metro. CI runs the same test on a
 16 KB-page emulator (`.github/workflows/android.yml`). iOS builds and runs in
 GitHub Actions (`.github/workflows/ios.yml`, macOS 26 runner).
 
-## License
+## Distribution checklist
 
-The wrapper code is MIT. FFmpeg is LGPL 2.1 or later; see PLAN.md section 1
-for what that requires of you and of apps that use this library.
+The React Native wrapper uses the MIT license. The native release includes
+LGPL-2.1-or-later FFmpeg and a modified fftools shared library. The release
+source archive includes the transformation script in
+`ffmpeg-build/patches/fftools`. The build excludes GPL, nonfree and version 3
+components. That configuration alone does not establish patent clearance.
+
+- Include the release's `THIRD_PARTY_NOTICES.txt` and license texts in your app.
+  Credit [FFmpeg](https://ffmpeg.org/) in About and link to the exact source
+  archive for the binaries you ship. Retain any local patches and rebuild instructions.
+- Keep the shared libraries replaceable. Document how to rebuild and relink
+  with `RNFF_PREBUILT_DIR`. Review distribution terms and the App Store EULA
+  with counsel, including reverse engineering for debugging library modifications.
+- Review codec patents, particularly H.264, HEVC and AAC, for your markets.
+  The full variant includes these codecs.
+- Review the framework privacy manifests against the app's actual file use.
+  The supplied declarations assume app-container files and elapsed-time measurement.
+
+See [FFmpeg's legal checklist](https://ffmpeg.org/legal.html),
+[LGPL 2.1 section 6](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html)
+and [Apple's API reasons](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons).

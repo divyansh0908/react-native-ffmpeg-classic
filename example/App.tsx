@@ -17,6 +17,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
   execute,
+  probe,
   getBuildInfo,
   type BuildInfo,
 } from 'react-native-ffmpeg-classic';
@@ -45,6 +46,17 @@ function App() {
   useEffect(() => {
     let alive = true;
     async function test() {
+      // 32 samples of mono PCM, no filesystem permissions or network needed.
+      const wav =
+        'data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+      const metadata = await probe(wav);
+      if (!alive) return;
+      if (
+        metadata.streams[0]?.sampleRate !== 8000 ||
+        metadata.streams[0]?.codec !== 'pcm_s16le'
+      ) {
+        throw Error('Unexpected WAV metadata');
+      }
       let reports = 0;
       const first = execute(
         [
@@ -80,7 +92,7 @@ function App() {
       if (!(await second.result).cancelled) throw Error('Cancel failed');
       if (!alive) return;
       current.current = null;
-      setStatus('Opus transcode, progress and cancel passed');
+      setStatus('Probe, Opus transcode, progress and cancel passed');
       console.log('RNFF_ENGINE_OK');
     }
     test().catch(error => {

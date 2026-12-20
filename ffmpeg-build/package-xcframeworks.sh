@@ -104,6 +104,8 @@ make_framework() {  # dir name binary-in headers-dir version platform
   cp -R "$4/." "$fw/Headers/"
   write_plist "$fw/Info.plist" "$2" "$5" "$6"
   fix_install_names "$fw/$2" "$2"
+  python3 "$HERE/lib/privacy.py" "$fw/$2"
+  plutil -lint "$fw/PrivacyInfo.xcprivacy"
   make_dsym "$fw/$2" "$1/$2.framework.dSYM"
   strip -x "$fw/$2"   # local symbols only; the dSYM keeps them
   # install_name_tool and strip invalidate the linker's ad-hoc signature, and

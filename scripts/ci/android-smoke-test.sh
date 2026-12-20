@@ -16,19 +16,35 @@ mkdir -p "$ART"
 timeout 120 adb wait-for-device || { echo "error: no device connected after 2 minutes" >&2; exit 1; }
 echo "Device: $(adb shell getprop ro.product.model) / Android $(adb shell getprop ro.build.version.release) / ABI $(adb shell getprop ro.product.cpu.abi) / page size $(adb shell getconf PAGE_SIZE)"
 
-adb install -r "$APK" > /dev/null
+# PackageManager may restart during first boot. A non-streamed install also
+# avoids losing the APK when the emulator closes a streaming install pipe.
+installed=false
+for attempt in 1 2 3; do
+  if timeout 15 adb shell pm path android | grep '^package:' >/dev/null &&
+     timeout 180 adb install --no-streaming -r "$APK"; then
+    installed=true
+    break
+  fi
+  echo "Package manager unavailable or install failed (attempt $attempt)" >&2
+  sleep 10
+done
+if [ "$installed" != true ]; then
+  timeout 15 adb logcat -d > "$ART/android-logcat.log" 2>&1 || true
+  exit 1
+fi
 adb logcat -c
 adb shell am force-stop "$PKG"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 
 for _ in $(seq 1 90); do
-  adb logcat -d -s ReactNativeJS:V > "$ART/android-reactnativejs.log" 2>&1 || true
+  timeout 15 adb logcat -d -s ReactNativeJS:V > "$ART/android-reactnativejs.log" 2>&1 ||
+    { echo "Lost emulator while reading logcat" >&2; exit 1; }
   grep -Eq 'RNFF_ENGINE_(OK|ERROR)|RNFF_BUILD_INFO_ERROR' "$ART/android-reactnativejs.log" && break
   sleep 1
 done
 sleep 2
-adb logcat -d > "$ART/android-logcat.log" 2>&1 || true
-adb exec-out screencap -p > "$ART/android-screenshot.png" || true
+timeout 15 adb logcat -d > "$ART/android-logcat.log" 2>&1 || true
+timeout 15 adb exec-out screencap -p > "$ART/android-screenshot.png" || true
 
 echo "---- RNFF lines ----"
 grep -E 'RNFF_(BUILD_INFO|CONFIGURATION|ENGINE)' "$ART/android-reactnativejs.log" || true
@@ -44,7 +60,7 @@ APP_PID="$(adb shell pidof "$PKG" | tr -d '\r' || true)"
 if [ -z "$APP_PID" ]; then
   echo "error: $PKG is not running after launch (see $ART/android-logcat.log)"; exit 1
 fi
-adb logcat -d --pid="$APP_PID" > "$ART/android-app.log" 2>&1 || true
+timeout 15 adb logcat -d --pid="$APP_PID" > "$ART/android-app.log" 2>&1 || true
 if grep -qE 'UnsatisfiedLinkError|dlopen failed' "$ART/android-app.log"; then
   echo "error: native library failed to load in $PKG (see $ART/android-app.log)"; exit 1
 fi
