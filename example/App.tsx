@@ -8,6 +8,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
+  Platform,
+  Settings,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -93,6 +95,16 @@ function App() {
       if (!alive) return;
       current.current = null;
       setStatus('Probe, Opus transcode, progress and cancel passed');
+      // Unified logging can miss early simulator messages. Echo the launch
+      // nonce with the actual native build data only after every assertion.
+      if (Platform.OS === 'ios') {
+        const nonce = Settings.get('RNFFTestNonce');
+        if (typeof nonce === 'string') {
+          Settings.set({
+            RNFFTestResult: JSON.stringify({ nonce, info: getBuildInfo() }),
+          });
+        }
+      }
       console.log('RNFF_ENGINE_OK');
     }
     test().catch(error => {

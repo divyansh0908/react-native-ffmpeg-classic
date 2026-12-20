@@ -30,22 +30,32 @@ xcrun simctl install "$DEVICE_ID" "$APP"
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
 EXE="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")"
 
+: > "$ART/ios-device.log"
 xcrun simctl spawn "$DEVICE_ID" log stream --level debug --style compact \
-  --predicate "process == \"$EXE\"" > "$ART/ios-device.log" 2>&1 &
+  --predicate "process == \"$EXE\"" >> "$ART/ios-device.log" 2>&1 &
 LOG_PID=$!
 trap 'kill $LOG_PID 2>/dev/null || true' EXIT
 sleep 3
 
-xcrun simctl launch --stdout="$PWD/$ART/ios-stdout.log" --stderr="$PWD/$ART/ios-stderr.log" "$DEVICE_ID" "$BUNDLE_ID"
-for _ in $(seq 1 90); do
-  grep -Eq 'RNFF_ENGINE_(OK|ERROR)|RNFF_BUILD_INFO_ERROR' "$ART/ios-device.log" && break
+nonce="$(uuidgen)"
+container="$(xcrun simctl get_app_container "$DEVICE_ID" "$BUNDLE_ID" data)"
+prefs="$container/Library/Preferences/$BUNDLE_ID.plist"
+xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID" -RNFFTestNonce "$nonce"
+for _ in $(seq 1 120); do
+  if grep -q RNFF_ENGINE_OK "$ART/ios-device.log" &&
+     grep -q 'RNFF_BUILD_INFO ' "$ART/ios-device.log"; then break; fi
+  if [ -f "$prefs" ] && python3 scripts/ci/ios-result.py "$prefs" "$nonce" > "$ART/ios-result.log"; then
+    cat "$ART/ios-result.log" >> "$ART/ios-device.log"
+    break
+  fi
+  grep -Eq 'RNFF_ENGINE_ERROR|RNFF_BUILD_INFO_ERROR' "$ART/ios-device.log" && break
   sleep 1
 done
 sleep 2
 xcrun simctl io "$DEVICE_ID" screenshot "$ART/ios-screenshot.png" || true
 
 if ! grep -q RNFF_ENGINE_OK "$ART/ios-device.log"; then
-  tail -35 "$ART/ios-stderr.log" "$ART/ios-device.log" || true
+  tail -35 "$ART/ios-device.log" || true
   find "$HOME/Library/Logs/DiagnosticReports" -name "$EXE*.ips" -exec cp {} "$ART" \; || true
   for report in "$ART"/*.ips; do
     [ -f "$report" ] || continue
