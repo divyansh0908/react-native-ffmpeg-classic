@@ -45,14 +45,6 @@ the build machine. `ffmpeg-build/size-report.sh` prints the sizes per ABI.
 Instead of `prebuilt/`, you can point `RNFF_PREBUILT_DIR` at a directory
 containing `android/` and/or `ios/`.
 
-## Releases
-
-Pushing a tag `v*` runs `.github/workflows/release.yml`: it builds both
-platforms (`android.yml`, `ios.yml`), packages them (`package.sh`), writes the
-license notices (`notices.sh`) and the complete corresponding source
-(`source-bundle.sh`, which the LGPL requires), and attaches everything with
-`prebuilt.json` and `SHA256SUMS` to a **draft** GitHub Release for review.
-
 ## Run the example (Android)
 
 ```bash
