@@ -1,13 +1,19 @@
 # react-native-ffmpeg-classic
 
-LGPL-2.1-only FFmpeg for React Native (>= 0.87, New Architecture), implemented
-as a pure C++ Turbo Native Module. See [PLAN.md](PLAN.md) for the design.
+LGPL-2.1-or-later FFmpeg for React Native (>= 0.87, New Architecture), implemented
+as a pure C++ Turbo Native Module.
 
-**Status: Phase 1 (binary pipeline).** FFmpeg n9.1 builds in full, with dav1d,
-LAME, Opus and libwebp, for 4 Android ABIs and 3 iOS slices, from the pins in
-`ffmpeg-build/versions.env`. The module exposes `getBuildInfo()` only, which
-reports every library's version and license and probes the components the
-package promises. The ffmpeg engine and its JS API come in Phases 2 and 3.
+The npm alpha supports media probing, transcoding, progress and cancellation.
+The source on this branch exposes only `getBuildInfo()` for checking the native build.
+
+## Install
+
+```sh
+npm install react-native-ffmpeg-classic@alpha
+npx pod-install  # iOS only
+```
+
+Rebuild your native app after installation.
 
 ## Layout
 
@@ -60,5 +66,5 @@ GitHub Actions (`.github/workflows/ios.yml`, macOS 26 runner).
 
 ## License
 
-The wrapper code is MIT. FFmpeg is LGPL 2.1 or later; see PLAN.md section 1
-for what that requires of you and of apps that use this library.
+The wrapper uses the MIT license. FFmpeg is licensed under LGPL-2.1-or-later.
+See [FFmpeg’s licensing guidance](https://ffmpeg.org/legal.html) for distribution details.
