@@ -1,18 +1,24 @@
 # react-native-ffmpeg-classic
 
 FFmpeg built under LGPL-2.1-or-later for React Native (>= 0.87, New Architecture), implemented
-as a pure C++ Turbo Native Module. See [PLAN.md](PLAN.md) for the design.
+as a pure C++ Turbo Native Module.
 
-**Prerelease.** The full build contains FFmpeg n9.1, dav1d, LAME, Opus and
+The full build contains FFmpeg n9.1, dav1d, LAME, Opus and
 libwebp. Android supports four ABIs from API 24. iOS supports arm64 devices
 and arm64 and x86_64 simulators from iOS 15.1. Use a native build or an Expo
 development build. Expo Go cannot load these native libraries.
 
-## Transcode and inspect a file
+## Install
 
-Use the source build below until release archives are available. The local
-checkout has no download URLs. A release tarball includes a verified manifest
-for Gradle and CocoaPods. Rebuild the native app after changing the package.
+```sh
+npm install react-native-ffmpeg-classic@alpha
+npx pod-install  # iOS only
+```
+
+Rebuild your native app. CocoaPods and Gradle download the prebuilt libraries
+and verify their checksums. The source build instructions below are for contributors.
+
+## Transcode and inspect a file
 
 ```ts
 import FFmpeg from 'react-native-ffmpeg-classic';
@@ -111,15 +117,15 @@ A release APK bundles its JS, so it needs no Metro. CI runs the same test on a
 16 KB-page emulator (`.github/workflows/android.yml`). iOS builds and runs in
 GitHub Actions (`.github/workflows/ios.yml`, macOS 26 runner).
 
-## Distribution checklist
+## Licensing and privacy
 
-The React Native wrapper uses the MIT license. The native release includes
-LGPL-2.1-or-later FFmpeg and a modified fftools shared library. The release
+The React Native wrapper uses the MIT license. The native package includes
+LGPL-2.1-or-later FFmpeg and a modified fftools shared library. The corresponding
 source archive includes the transformation script in
 `ffmpeg-build/patches/fftools`. The build excludes GPL, nonfree and version 3
 components. That configuration alone does not establish patent clearance.
 
-- Include the release's `THIRD_PARTY_NOTICES.txt` and license texts in your app.
+- Include the package’s `THIRD_PARTY_NOTICES.txt` and license texts in your app.
   Credit [FFmpeg](https://ffmpeg.org/) in About and link to the exact source
   archive for the binaries you ship. Retain any local patches and rebuild instructions.
 - Keep the shared libraries replaceable. Document how to rebuild and relink
