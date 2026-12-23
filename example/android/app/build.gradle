@@ -80,6 +80,13 @@ android {
 
     namespace "com.ffmpegclassic.example"
     defaultConfig {
+        // AGP caches imported .so files by CMake configuration. Give the two
+        // example modes separate configurations when switching without clean.
+        externalNativeBuild {
+            cmake {
+                arguments "-DMEDIA_FORGE_EXAMPLE_PLUGIN=" + (System.getenv("MEDIA_FORGE_FFMPEG") == "1" ? "ON" : "OFF")
+            }
+        }
         applicationId "com.ffmpegclassic.example"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion

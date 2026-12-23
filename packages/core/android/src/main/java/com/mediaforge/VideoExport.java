@@ -8,6 +8,9 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.HandlerThread;
 import androidx.media3.common.Effect;
+import androidx.media3.common.util.Clock;
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
+import androidx.media3.exoplayer.mediacodec.MediaCodecInfo;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.effect.Crop;
@@ -164,7 +167,20 @@ final class VideoExport {
                     DefaultEncoderFactory encoder = new DefaultEncoderFactory.Builder(context)
                         .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder()
                             .setBitrate(bitrate).build()).build();
-                    Transformer transformer = new Transformer.Builder(context)
+                    // Android 17's goldfish decoder can fail on the first input buffer.
+                    // Prefer the system software codec on this emulator only.
+                    Transformer.Builder builder = new Transformer.Builder(context);
+                    if (android.os.Build.VERSION.SDK_INT == 37 && android.os.Build.PRODUCT.startsWith("sdk_gphone")) {
+                        DefaultDecoderFactory decoder = new DefaultDecoderFactory.Builder(context)
+                            .setMediaCodecSelector((mime, secure, tunnel) -> {
+                                List<MediaCodecInfo> codecs = new ArrayList<>(
+                                    MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunnel));
+                                codecs.sort(Comparator.comparing(codec -> codec.name.contains("goldfish")));
+                                return codecs;
+                            }).build();
+                        builder.setAssetLoaderFactory(new DefaultAssetLoaderFactory(context, decoder, Clock.DEFAULT));
+                    }
+                    Transformer transformer = builder
                         .setLooper(handler.getLooper()).setEncoderFactory(encoder)
                         .setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
                         .addListener(new Transformer.Listener() {
