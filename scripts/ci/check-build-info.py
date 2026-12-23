@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Checks the RNFF_BUILD_INFO line the example app logs at start-up: every
 FFmpeg library loaded and reports LGPL 2.1-or-later, and every component the
-package promises (the external libraries, the hardware codecs) is present.
+package promises (restricted media operations) is present.
 
     check-build-info.py <device-log-file>
 """
 import json
+import os
 import sys
 
 MARKER = "RNFF_BUILD_INFO "
@@ -30,6 +31,13 @@ def main() -> int:
         print(f"error: RNFF_BUILD_INFO is not valid JSON ({e}): {text[:300]}", file=sys.stderr)
         return 1
 
+    plugin = os.environ.get("MEDIA_FORGE_FFMPEG") == "1"
+    if info.get("videoExport") is not True or info.get("native") is not True or info.get("plugin") is not plugin:
+        print("Unexpected native engine or plugin registration", file=sys.stderr)
+        return 1
+    if not plugin:
+        print("OK: native engine verified with no FFmpeg plugin")
+        return 0
     problems = []
     if info.get("license") != LICENSE:
         problems.append(f"license is {info.get('license')!r}")

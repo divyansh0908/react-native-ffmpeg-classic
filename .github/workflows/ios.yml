@@ -2,10 +2,9 @@ name: iOS
 
 on:
   push:
-    branches: ['**']   # tags go through release.yml, which calls this workflow
+    branches: ['**']
   pull_request:
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
@@ -15,18 +14,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ffmpeg:
-    name: FFmpeg ${{ matrix.slice }}
-    # macOS 26 (arm64) image; ships Xcode 26.x. App Store uploads need Xcode 26+.
+  app:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        slice: [ios-arm64, ios-arm64-simulator, ios-x86_64-simulator]
+        engine: [native, combined]
     steps:
-      - uses: actions/checkout@v7
+      - name: Enable optional FFmpeg backend
+        if: matrix.engine == 'combined'
+        run: echo "MEDIA_FORGE_FFMPEG=1" >> "$GITHUB_ENV"
 
+      - uses: actions/checkout@v7
       - name: Select Xcode 26
         run: |
           XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)"
@@ -36,73 +36,12 @@ jobs:
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
 
-      # nasm: x86_64 simulator assembly. ninja: dav1d's meson build. Meson
-      # itself comes pinned from versions.env.
-      - name: Install build tools
-        run: brew install nasm ninja pkgconf cmake
-
-      - name: Build external libraries and FFmpeg
-        run: ffmpeg-build/build-ios.sh ${{ matrix.slice }}
-
-      # tar keeps the dylib symlinks that the artifact upload would flatten.
-      - name: Pack
-        run: tar -cf ffmpeg-${{ matrix.slice }}.tar -C ffmpeg-build/.work/ios/${{ matrix.slice }} install
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ffmpeg-${{ matrix.slice }}
-          path: ffmpeg-${{ matrix.slice }}.tar
-          retention-days: 7
-
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: logs-${{ matrix.slice }}
-          path: |
-            ffmpeg-build/.work/ios/${{ matrix.slice }}/ext-build/*.log
-            ffmpeg-build/.work/ios/${{ matrix.slice }}/build/*.log
-            ffmpeg-build/.work/ios/${{ matrix.slice }}/build/ffbuild/config.log
-          if-no-files-found: ignore
-
-  package-and-app:
-    needs: ffmpeg
-    runs-on: macos-26
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Select Xcode 26
+      - name: Compile restricted libraries on this runner
+        if: matrix.engine == 'combined'
+        working-directory: packages/ffmpeg
         run: |
-          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)"
-          if [ -z "$XCODE" ]; then
-            echo "::error::No Xcode 26 on this runner image. Installed:"; ls -d /Applications/Xcode*.app; exit 1
-          fi
-          sudo xcode-select -s "$XCODE/Contents/Developer"
-          xcodebuild -version
-
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: ffmpeg-ios-*
-          merge-multiple: true
-
-      - name: Unpack
-        run: |
-          for slice in ios-arm64 ios-arm64-simulator ios-x86_64-simulator; do
-            mkdir -p "ffmpeg-build/.work/ios/$slice"
-            tar -xf "ffmpeg-$slice.tar" -C "ffmpeg-build/.work/ios/$slice"
-          done
-
-      - name: Package XCFrameworks
-        run: |
-          ffmpeg-build/package-xcframeworks.sh
-          ffmpeg-build/package.sh ios
-          ls -l dist
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ios-dist
-          path: dist/
-          retention-days: 14
+          brew install nasm pkgconf
+          bash ffmpeg-build/local-ios.sh
 
       - uses: actions/setup-node@v7
         with:
@@ -120,7 +59,24 @@ jobs:
 
       - name: Pod install
         working-directory: example/ios
-        run: bundle exec pod install
+        run: |
+          bundle exec pod install
+          grep -E '^  - MediaForge \(' Pods/Manifest.lock
+          if [[ "${MEDIA_FORGE_FFMPEG:-0}" == 1 ]]; then
+            grep -E '^  - RNFFmpegClassic \(' Pods/Manifest.lock
+          elif grep -E '^  - RNFFmpegClassic \(' Pods/Manifest.lock; then
+            echo "::error::Optional FFmpeg pod present in native build"
+            exit 1
+          fi
+
+          header=$(find build/generated -name MediaForgeSpec.h -print -quit)
+          test -s "$header"
+          for method in transform exportVideo; do
+            grep -E "\)${method}:" "$header" || {
+              echo "::error::Missing $method in $header"
+              exit 1
+            }
+          done
 
       - name: Build example app (Release, simulator)
         working-directory: example/ios
@@ -134,18 +90,13 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee xcodebuild.log | grep -E '(error|warning: .*FFmpeg|BUILD (SUCCEEDED|FAILED))' || true
+            build 2>&1 | tee xcodebuild.log | awk '/error:|warning: .*MediaForge|BUILD (SUCCEEDED|FAILED)/'
+          if grep -E "warning: .*method .*exportVideo.*not implemented" xcodebuild.log; then
+            echo "::error::MediaForge does not implement the generated exportVideo selector"
+            exit 1
+          fi
           grep -q 'BUILD SUCCEEDED' xcodebuild.log
           du -sh build/Build/Products/Release-iphonesimulator/FFmpegClassicExample.app/Frameworks/*.framework || true
 
-      - name: Run in simulator and check the build info
+      - name: Run in simulator and verify media transforms
         run: scripts/ci/ios-smoke-test.sh example/ios/build/Build/Products/Release-iphonesimulator/FFmpegClassicExample.app
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ios-app-logs
-          path: |
-            ci-artifacts/
-            example/ios/xcodebuild.log
-          if-no-files-found: ignore

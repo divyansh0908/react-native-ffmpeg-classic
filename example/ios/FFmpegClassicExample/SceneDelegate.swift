@@ -29,9 +29,15 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     reactNativeFactory?.devMenuConfiguration = devMenuConfiguration
     #endif
     
+    let wav = FileManager.default.temporaryDirectory.appendingPathComponent("fixture.wav")
+    var data = Data(base64Encoded: "UklGRqQ+AABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YYA+AAA=")!
+    data.append(Data(count: 16000))
+    try? data.write(to: wav)
     reactNativeFactory?.startReactNative(
       withModuleName: "FFmpegClassicExample",
       in: window,
+      initialProperties: ["fixture": wav.path,
+                          "video": Bundle.main.path(forResource: "fixture", ofType: "mp4") ?? ""],
       connectionOptions: connectionOptions
     )
 

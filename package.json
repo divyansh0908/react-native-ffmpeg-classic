@@ -1,47 +1,19 @@
 {
-  "name": "react-native-ffmpeg-classic",
-  "version": "0.1.0-alpha.1",
-  "description": "LGPL-only FFmpeg for React Native, as a pure C++ Turbo Native Module",
-  "license": "MIT",
+  "name": "media-forge-monorepo",
+  "version": "0.2.0-alpha.1",
   "private": true,
-  "author": "react-native-ffmpeg-classic contributors",
-  "homepage": "https://github.com/divyansh0908/react-native-ffmpeg-classic#readme",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/divyansh0908/react-native-ffmpeg-classic.git"
-  },
-  "main": "src/index.ts",
-  "react-native": "src/index.ts",
-  "source": "src/index.ts",
-  "types": "src/index.ts",
-  "files": [
-    "src",
-    "cpp",
-    "android/CMakeLists.txt",
-    "android/prebuilt.cmake",
-    "ios/*.h",
-    "ios/*.mm",
-    "RNFFmpegClassic.podspec",
-    "react-native.config.js",
-    "prebuilt.json"
+  "license": "MIT",
+  "packageManager": "npm@11.13.0",
+  "workspaces": [
+    "packages/core",
+    "packages/ffmpeg"
   ],
-  "peerDependencies": {
-    "react": "*",
-    "react-native": ">=0.87.0"
+  "scripts": {
+    "test": "turbo run test",
+    "pack:source": "node scripts/ci/pack-npm.mjs",
+    "pack:npm": "turbo run pack:source"
   },
-  "codegenConfig": {
-    "name": "RNFFmpegClassicSpec",
-    "type": "modules",
-    "jsSrcsDir": "src",
-    "android": {
-      "javaPackageName": "com.ffmpegclassic"
-    },
-    "ios": {
-      "modules": {
-        "NativeFFmpegClassic": {
-          "className": "FFmpegClassicModuleProvider"
-        }
-      }
-    }
+  "devDependencies": {
+    "turbo": "2.11.17"
   }
 }

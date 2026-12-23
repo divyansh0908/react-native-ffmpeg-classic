@@ -1,12 +1,9 @@
 const path = require('path');
-const pkg = require('../package.json');
-
-// Link the library from the repository root (no npm install needed).
-// The CLI reads the library's own react-native.config.js from `root`.
-module.exports = {
-  dependencies: {
-    [pkg.name]: {
-      root: path.join(__dirname, '..'),
-    },
-  },
-};
+const packages = ['core'];
+if (process.env.MEDIA_FORGE_FFMPEG === '1') packages.push('ffmpeg');
+const dependencies = {};
+for (const dir of packages) {
+  const root = path.resolve(__dirname, '../packages', dir);
+  dependencies[require(path.join(root, 'package.json')).name] = { root };
+}
+module.exports = { dependencies };

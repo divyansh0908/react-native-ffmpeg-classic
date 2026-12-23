@@ -1,0 +1,22 @@
+apply plugin: "com.android.library"
+apply plugin: "com.facebook.react"
+
+android {
+    namespace "com.mediaforge"
+    compileSdk rootProject.ext.has("compileSdkVersion") ? rootProject.ext.compileSdkVersion : 36
+    defaultConfig {
+        minSdk 24
+    }
+}
+
+react {
+    jsRootDir = file("../src")
+    libraryName = "MediaForgeSpec"
+    codegenJavaPackageName = "com.mediaforge"
+}
+
+dependencies {
+    implementation "com.facebook.react:react-android"
+    implementation "androidx.media3:media3-transformer:1.6.1"
+    implementation "androidx.media3:media3-effect:1.6.1"
+}

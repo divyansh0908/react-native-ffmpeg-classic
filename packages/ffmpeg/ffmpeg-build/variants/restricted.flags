@@ -1,0 +1,8 @@
+--disable-everything
+--enable-protocol=file
+--enable-demuxer=wav,flac,avi,image_png_pipe,image_bmp_pipe
+--enable-muxer=wav,flac,avi,image2pipe
+--enable-decoder=pcm_s16le,pcm_s24le,pcm_s32le,pcm_u8,flac,png,bmp,rawvideo,ffv1
+--enable-encoder=pcm_s16le,flac,png,bmp,ffv1
+--enable-parser=flac,png,bmp
+--enable-filter=aresample,aformat,anull,volume,atrim,asetpts,afade,atempo,areverse,apad,adelay,concat,amix,scale,format,null,crop,transpose,hflip,vflip,trim,setpts,fps,reverse,pad,overlay,fade

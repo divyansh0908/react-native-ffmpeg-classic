@@ -81,6 +81,6 @@ if grep -q 'RNFF_BUILD_INFO_ERROR' "$ART/android-reactnativejs.log"; then
 fi
 python3 "$(dirname "$0")/check-build-info.py" "$ART/android-reactnativejs.log" ||
   { echo "error: the build info check failed (see $ART/)"; exit 1; }
-echo "OK: Android app loaded the C++ TurboModule; every FFmpeg library reports LGPL version 2.1 or later"
+echo "OK: Android app completed the selected Media Forge operations"
 
 grep -q RNFF_ENGINE_OK "$ART/android-reactnativejs.log" || { echo "Engine smoke test failed"; exit 1; }

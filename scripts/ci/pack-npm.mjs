@@ -1,84 +1,130 @@
-// Stage the reviewed release inputs without changing the checkout.
+// Pack only the source allowlist. Keep the checkout private.
+import { verifyConsumers } from "./verify-consumer.mjs";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
-  cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
-  rmSync,
   writeFileSync,
+  copyFileSync,
+  rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const dist = resolve(process.argv[2] || "dist");
-const pkg = JSON.parse(readFileSync(join(root, "package.json")));
-const manifest = JSON.parse(readFileSync(join(dist, "prebuilt.json")));
-if (manifest.version !== "v" + pkg.version)
-  throw Error("Tag and package version differ");
-for (const platform of ["android", "ios"]) {
-  const { url, sha256 } = manifest[platform];
-  const base = pkg.repository.url.replace(/^git\+/, "").replace(/\.git$/, "");
-  const file = platform + "-full.zip";
-  if (
-    url !== base + "/releases/download/" + manifest.version + "/" + file ||
-    createHash("sha256")
-      .update(readFileSync(join(dist, file)))
-      .digest("hex") !== sha256
-  )
-    throw Error("Wrong archive URL or checksum for " + platform);
-}
+const dist = resolve(root, "dist");
+const repo = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+for (const workspace of repo.workspaces) pack(workspace);
+verifyConsumers({ requireCli: false });
 
-const stage = mkdtempSync(join(tmpdir(), "rnff-pack-"));
-try {
-  for (const file of [
-    "src",
-    "cpp",
-    "android/CMakeLists.txt",
-    "android/prebuilt.cmake",
-    "ios",
-    "react-native.config.js",
-    "RNFFmpegClassic.podspec",
-    "README.md",
-    "LICENSE",
-  ]) {
-    cpSync(join(root, file), join(stage, file), { recursive: true });
+function pack(workspace) {
+  const cwd = join(root, workspace);
+  const pkg = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"));
+  const ffmpeg = workspace === "packages/ffmpeg";
+  const expected = "react-native-media-forge" + (ffmpeg ? "-ffmpeg" : "");
+  if (pkg.name !== expected || pkg.version !== repo.version)
+    throw Error("Unexpected package name or version in " + workspace);
+  const stage = mkdtempSync(join(tmpdir(), "media-forge-source-"));
+  function files(cwd) {
+    const [info] = JSON.parse(
+      execFileSync(
+        "npm",
+        [
+          "pack",
+          "--workspaces=false",
+          "--offline",
+          "--json",
+          "--ignore-scripts",
+          "--dry-run",
+        ],
+        {
+          cwd,
+          stdio: ["ignore", "pipe", "inherit"],
+          encoding: "utf8",
+        }
+      )
+    );
+    const paths = info.files.map((f) => f.path).sort();
+    for (const file of paths) {
+      if (
+        !/^(LICENSE|README\.md|package\.json|react-native\.config\.js|[\w-]+\.podspec|android\/build\.gradle|android\/src\/main\/AndroidManifest\.xml|android\/CMakeLists\.txt|(android|src|cpp|ios|scripts|ffmpeg-build)\/[\w./-]+\.(ts|h|hpp|cpp|kt|java|swift|m|mm|py|mk|env|flags|sh|cmake))$/.test(
+          file
+        )
+      )
+        throw Error("Unexpected package file " + file);
+    }
+    for (const file of [
+      ...pkg.files.filter((f) => f.includes(".") && !f.includes("*")),
+      "src/index.ts",
+      "src/edits.ts",
+      "LICENSE",
+      "README.md",
+      ...(ffmpeg
+        ? [
+            "src/NativeFFmpegClassic.ts",
+            "cpp/NativeFFmpegClassic.h",
+            "ios/FFmpegClassicModuleProvider.h",
+            "cpp/MediaPlan.h",
+            "cpp/NativeFFmpegClassic.cpp",
+            "ios/FFmpegClassicModuleProvider.mm",
+            ...["rnff.h", "prepare.py", "embed.mk"].map(
+              (f) => "ffmpeg-build/patches/fftools/" + f
+            ),
+          ]
+        : [
+            "src/NativeMediaForge.ts",
+            "android/src/main/AndroidManifest.xml",
+            "android/src/main/java/com/mediaforge/MediaForgePackage.java",
+            "android/src/main/java/com/mediaforge/MediaForgeModule.java",
+            "android/src/main/java/com/mediaforge/VideoExport.java",
+            "ios/MFVideoEdits.hpp",
+            "ios/MFMP4.hpp",
+            "ios/MFVideoExport.h",
+            "ios/MFVideoExport.mm",
+            "ios/MediaForge.h",
+            "ios/MediaForge.mm",
+            "MediaForge.podspec",
+          ]),
+    ]) {
+      if (!paths.includes(file)) throw Error("Missing " + file);
+    }
+    return paths;
   }
-  for (const file of ["prebuilt.json", "THIRD_PARTY_NOTICES.txt"]) {
-    cpSync(join(dist, file), join(stage, file));
+  try {
+    const paths = files(cwd);
+    for (const path of paths) {
+      mkdirSync(dirname(join(stage, path)), { recursive: true });
+      copyFileSync(join(cwd, path), join(stage, path));
+    }
+    delete pkg.private;
+    delete pkg.scripts;
+    // Metro supplies these peers from the app during workspace development.
+    delete pkg.peerDependenciesMeta;
+    writeFileSync(
+      join(stage, "package.json"),
+      JSON.stringify(pkg, null, 2) + "\n"
+    );
+    if (JSON.stringify(files(stage)) !== JSON.stringify(paths))
+      throw Error("Staged files changed");
+    mkdirSync(dist, { recursive: true });
+    const [info] = JSON.parse(
+      execFileSync(
+        "npm",
+        [
+          "pack",
+          "--workspaces=false",
+          "--offline",
+          "--json",
+          "--ignore-scripts",
+          "--pack-destination",
+          dist,
+        ],
+        { cwd: stage, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8" }
+      )
+    );
+    console.log(info.filename, paths.length, "source package files");
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
   }
-  delete pkg.private;
-  pkg.files.push("THIRD_PARTY_NOTICES.txt");
-  writeFileSync(
-    join(stage, "package.json"),
-    JSON.stringify(pkg, null, 2) + "\n"
-  );
-  const [pack] = JSON.parse(
-    execFileSync(
-      "npm",
-      ["pack", "--ignore-scripts", "--json", "--pack-destination", dist],
-      { cwd: stage }
-    )
-  );
-  const entries = new Set(pack.files.map((f) => f.path));
-  for (const file of [
-    "LICENSE",
-    "THIRD_PARTY_NOTICES.txt",
-    "prebuilt.json",
-    "src/index.ts",
-    "src/NativeFFmpegClassic.ts",
-    "cpp/NativeFFmpegClassic.cpp",
-    "ios/FFmpegClassicModuleProvider.mm",
-    "RNFFmpegClassic.podspec",
-    "android/CMakeLists.txt",
-    "android/prebuilt.cmake",
-    "react-native.config.js",
-  ]) {
-    if (!entries.has(file)) throw Error("Missing from npm tarball: " + file);
-  }
-  console.log(pack.filename);
-} finally {
-  rmSync(stage, { recursive: true, force: true });
 }

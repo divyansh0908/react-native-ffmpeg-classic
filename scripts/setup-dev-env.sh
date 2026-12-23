@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time Ubuntu setup for react-native-ffmpeg-classic (Phase 0).
+# One-time Ubuntu setup for Media Forge.
 # Run it yourself: it asks for your sudo password and for you to accept the
 # Android SDK license. Re-running it is safe.
 set -euo pipefail

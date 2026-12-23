@@ -1,183 +1,189 @@
-/**
- * Build check: the pure C++ TurboModule loads, every FFmpeg library links, and
- * the build holds the components the package promises.
- *
- * @format
- */
-
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Button,
   Platform,
   Settings,
   ScrollView,
-  StatusBar,
-  StyleSheet,
   Text,
-  useColorScheme,
+  Image,
+  StyleSheet,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
-  execute,
-  probe,
+  pipeline,
+  video as videoApi,
   getBuildInfo,
-  type BuildInfo,
-} from 'react-native-ffmpeg-classic';
+  isFFmpegAvailable,
+  probe,
+  transform,
+  type Request,
+} from 'react-native-media-forge';
 
-type Result = { ok: true; info: BuildInfo } | { ok: false; error: string };
-
-function readBuildInfo(): Result {
-  try {
-    const info = getBuildInfo();
-    // CI greps device logs for these lines. The configure line goes on a line
-    // of its own: it is long, and the iOS log can cut long lines short.
-    const { configuration, ...rest } = info;
-    console.log('RNFF_BUILD_INFO ' + JSON.stringify(rest));
-    console.log('RNFF_CONFIGURATION ' + configuration);
-    return { ok: true, info };
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    console.log('RNFF_BUILD_INFO_ERROR ' + error);
-    return { ok: false, error };
-  }
-}
-
-function App() {
-  const [status, setStatus] = useState('Starting audio test');
-  const current = useRef<ReturnType<typeof execute> | null>(null);
+type Props = { fixture: string; video: string };
+export default function App({ fixture, video }: Props) {
+  const [message, setMessage] = useState('Inspecting the sample recording…');
+  const [preview, setPreview] = useState('');
+  const plugin = isFFmpegAvailable();
   useEffect(() => {
     let alive = true;
+    let current: ReturnType<typeof transform> | undefined;
+    const prefix = fixture + '.' + Date.now();
+    async function exportFile(request: Request) {
+      if (!alive) throw Error('Stopped');
+      current = transform(request);
+      const { returnCode } = await current.result;
+      if (returnCode !== 0)
+        throw Error(request.profile + ' failed with code ' + returnCode);
+      current = undefined;
+    }
     async function test() {
-      // 32 samples of mono PCM, no filesystem permissions or network needed.
-      const wav =
-        'data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-      const metadata = await probe(wav);
-      if (!alive) return;
+      const input = await probe(video);
       if (
-        metadata.streams[0]?.sampleRate !== 8000 ||
-        metadata.streams[0]?.codec !== 'pcm_s16le'
-      ) {
-        throw Error('Unexpected WAV metadata');
-      }
-      let reports = 0;
-      const first = execute(
-        [
-          '-filter_complex',
-          'sine=duration=1',
-          '-c:a',
-          'libopus',
-          '-f',
-          'null',
-          '-',
-        ],
-        {
-          onProgress: event => {
-            reports++;
-            setStatus('Encoded ' + event.outTimeUs + ' µs');
-          },
-        },
-      );
-      current.current = first;
-      const result = await first.result;
+        !input.streams.some(s => s.type === 'audio') ||
+        !input.streams.some(s => s.type === 'video')
+      )
+        throw Error('Missing input tracks');
+      await exportFile({
+        input: video,
+        output: prefix + '.mp4',
+        profile: 'mp4',
+        edits: [{ type: 'trim', startMs: 0, endMs: 1000 }, { type: 'mute' }],
+      });
+      const clip = await probe(prefix + '.mp4');
+      if (
+        clip.streams.some(s => s.type === 'audio') ||
+        !clip.streams.some(s => s.type === 'video') ||
+        !clip.durationUs ||
+        clip.durationUs > 1500000
+      )
+        throw Error('Unexpected trimmed video');
+      await exportFile({
+        input: video,
+        output: prefix + '.m4a',
+        profile: 'm4a',
+      });
+      const audio = await probe(prefix + '.m4a');
+      if (
+        !audio.streams.some(s => s.type === 'audio') ||
+        audio.streams.some(s => s.type === 'video')
+      )
+        throw Error('Unexpected audio extraction');
+      await exportFile({
+        input: video,
+        output: prefix + '.jpg',
+        profile: 'jpeg',
+        edits: [{ type: 'frameAt', timeMs: 400 }],
+      });
       if (!alive) return;
-      if (result.returnCode || !reports)
-        throw Error('Audio test failed or no progress');
-      const second = execute([
-        '-filter_complex',
-        'sine=duration=3600',
-        '-f',
-        'null',
-        '-',
-      ]);
-      current.current = second;
-      second.cancel();
-      if (!(await second.result).cancelled) throw Error('Cancel failed');
+      setPreview('file://' + prefix + '.jpg');
+      setMessage('Encoding a cropped and rotated H.264 clip…');
+      const encoded = prefix + '.encoded.mp4';
+      current = pipeline(video)
+        .trim(0, 1200)
+        .crop({ width: 128, height: 96, x: 16, y: 12 })
+        .rotate(90)
+        .resize(192, 256)
+        .compress({ bitrate: 400000 })
+        .export(encoded);
+      if ((await current.result).returnCode) throw Error('Encode failed');
+      const scaled = await probe(encoded);
+      const picture = scaled.streams.find(s => s.type === 'video');
+      const swapped = Math.abs(picture?.rotation ?? 0) % 180 === 90;
+      if (
+        !picture ||
+        picture.codec !== 'h264' ||
+        (swapped ? picture.height : picture.width) !== 192 ||
+        (swapped ? picture.width : picture.height) !== 256 ||
+        !scaled.streams.some(s => s.codec === 'aac') ||
+        !scaled.durationUs ||
+        scaled.durationUs < 750000 ||
+        scaled.durationUs > 1650000
+      )
+        throw Error('Unexpected encoded tracks ' + JSON.stringify(scaled));
       if (!alive) return;
-      current.current = null;
-      setStatus('Probe, Opus transcode, progress and cancel passed');
-      // Unified logging can miss early simulator messages. Echo the launch
-      // nonce with the actual native build data only after every assertion.
+      setMessage('Joining two clips…');
+      const merged = prefix + '.joined.mp4';
+      current = videoApi.merge([video, video], merged, { mute: true });
+      if ((await current.result).returnCode) throw Error('Merge failed');
+      const joined = await probe(merged);
+      if (
+        !joined.durationUs ||
+        joined.durationUs < 3500000 ||
+        joined.durationUs > 4600000 ||
+        joined.streams.some(s => s.type === 'audio') ||
+        !joined.streams.some(s => s.codec === 'h264')
+      )
+        throw Error('Unexpected merge output ' + JSON.stringify(joined));
+      current = undefined;
+      if (!alive) return;
+      if (plugin)
+        await exportFile({
+          input: fixture,
+          output: prefix + '.flac',
+          profile: 'flac',
+          edits: [{ type: 'resample', sampleRateHz: 16000 }],
+        });
+      if (!alive) return;
+      const info = {
+        native: true,
+        videoExport: true,
+        plugin,
+        ...(plugin ? getBuildInfo() : {}),
+      };
+      const { configuration, ...summary } = info;
+      console.log('RNFF_BUILD_INFO ' + JSON.stringify(summary));
+      if (configuration) console.log('RNFF_CONFIGURATION ' + configuration);
       if (Platform.OS === 'ios') {
         const nonce = Settings.get('RNFFTestNonce');
-        if (typeof nonce === 'string') {
-          Settings.set({
-            RNFFTestResult: JSON.stringify({ nonce, info: getBuildInfo() }),
-          });
-        }
+        if (typeof nonce === 'string')
+          Settings.set({ RNFFTestResult: JSON.stringify({ nonce, info }) });
       }
       console.log('RNFF_ENGINE_OK');
+      setMessage(
+        'H.264 encode, crop, rotation, resize, merge, trim, mute, AAC extraction and JPEG export passed.' +
+          (plugin ? ' FLAC export also passed.' : ''),
+      );
     }
     test().catch(error => {
       if (alive) {
-        setStatus(String(error));
+        setMessage(String(error));
         console.log('RNFF_ENGINE_ERROR ' + String(error));
       }
     });
     return () => {
       alive = false;
-      current.current?.cancel();
+      current?.cancel();
     };
-  }, []);
-  const isDarkMode = useColorScheme() === 'dark';
-  const result = useMemo(readBuildInfo, []);
-  const color = { color: isDarkMode ? '#fff' : '#000' };
-
+  }, [fixture, video, plugin]);
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <SafeAreaView style={styles.container}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={[styles.title, color]}>react-native-ffmpeg-classic</Text>
-          <Text style={color}>{status}</Text>
-          <Button
-            title="Cancel session"
-            onPress={() => current.current?.cancel()}
-          />
-          {result.ok ? (
-            <>
-              <Text testID="license" style={[styles.big, color]}>
-                {result.info.license}
-              </Text>
-              <Text testID="version" style={color}>
-                FFmpeg {result.info.ffmpegVersion}
-              </Text>
-              <Text style={[styles.mono, color]}>
-                {Object.entries(result.info.libraries)
-                  .map(
-                    ([name, lib]) =>
-                      `lib${name} ${lib.version}: ${lib.license}`,
-                  )
-                  .join('\n')}
-              </Text>
-              <Text style={[styles.mono, color]}>
-                {Object.entries(result.info.components)
-                  .map(
-                    ([name, present]) => `${present ? 'yes' : 'NO '}  ${name}`,
-                  )
-                  .join('\n')}
-              </Text>
-              <Text style={[styles.mono, color]}>
-                {result.info.configuration}
-              </Text>
-            </>
-          ) : (
-            <Text testID="error" style={styles.error}>
-              {result.error}
-            </Text>
-          )}
-        </ScrollView>
-      </SafeAreaView>
-    </SafeAreaProvider>
+    <ScrollView contentContainerStyle={styles.page}>
+      <Text style={styles.label}>
+        {plugin ? 'NATIVE + FFMPEG' : 'NATIVE ONLY'}
+      </Text>
+      <Text style={styles.title}>Media Forge</Text>
+      <Text style={styles.text}>{message}</Text>
+      {preview ? (
+        <Image
+          accessibilityLabel="Extracted video frame"
+          source={{ uri: preview }}
+          style={styles.frame}
+        />
+      ) : null}
+    </ScrollView>
   );
 }
-
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 20, gap: 12 },
-  title: { fontSize: 20, fontWeight: '600' },
-  big: { fontSize: 18 },
-  mono: { fontFamily: 'monospace', fontSize: 11 },
-  error: { color: '#c00', fontSize: 16 },
+  page: {
+    flexGrow: 1,
+    padding: 28,
+    paddingTop: 88,
+    backgroundColor: '#101923',
+  },
+  label: { color: '#66e4bf', letterSpacing: 2, fontWeight: '600' },
+  title: {
+    color: 'white',
+    fontSize: 36,
+    fontWeight: '700',
+    marginVertical: 16,
+  },
+  text: { fontSize: 18, lineHeight: 27, color: '#c3d3dd' },
+  frame: { width: 240, height: 180, marginTop: 24, borderRadius: 14 },
 });
-
-export default App;

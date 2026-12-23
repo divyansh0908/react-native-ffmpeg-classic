@@ -1,19 +1,48 @@
-/**
- * @format
- */
-
+jest.setTimeout(60000);
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
+import { transform, video, pipeline } from 'react-native-media-forge';
 
-jest.mock('react-native-ffmpeg-classic', () => ({
-  probe: async () => ({ streams: [{ sampleRate: 8000, codec: 'pcm_s16le' }] }),
-  getBuildInfo: () => ({ libraries: {}, components: {} }),
-  execute: () => ({ result: new Promise(() => {}), cancel: jest.fn() }),
+jest.mock('react-native-media-forge', () => ({
+  pipeline: jest.fn(() => ({
+    trim: jest.fn().mockReturnThis(),
+    crop: jest.fn().mockReturnThis(),
+    rotate: jest.fn().mockReturnThis(),
+    resize: jest.fn().mockReturnThis(),
+    compress: jest.fn().mockReturnThis(),
+    export: () => ({ result: Promise.resolve({ returnCode: 0 }) }),
+  })),
+  video: {
+    merge: jest.fn(() => ({ result: Promise.resolve({ returnCode: 0 }) })),
+  },
+  isFFmpegAvailable: () => false,
+  probe: async (path: string) => ({
+    durationUs: path.endsWith('.joined.mp4') ? 4000000 : 1000000,
+    streams: path.endsWith('.encoded.mp4')
+      ? [
+          { type: 'video', codec: 'h264', width: 192, height: 256 },
+          { type: 'audio', codec: 'aac' },
+        ]
+      : path.endsWith('.joined.mp4')
+      ? [{ type: 'video', codec: 'h264' }]
+      : path.endsWith('.m4a')
+      ? [{ type: 'audio' }]
+      : path === '/sample.mp4'
+      ? [{ type: 'audio' }, { type: 'video' }]
+      : [{ type: 'video' }],
+  }),
+  transform: jest.fn(() => ({ result: Promise.resolve({ returnCode: 0 }) })),
 }));
-
-test('renders correctly', async () => {
-  await ReactTestRenderer.act(() => {
-    ReactTestRenderer.create(<App />);
+test('runs native media operations without a plugin', async () => {
+  await ReactTestRenderer.act(async () => {
+    ReactTestRenderer.create(
+      <App fixture="/tmp/input.wav" video="/sample.mp4" />,
+    );
   });
-}, 30000);
+  expect(pipeline).toHaveBeenCalledTimes(1);
+  expect(video.merge).toHaveBeenCalledTimes(1);
+  expect(
+    (transform as jest.Mock).mock.calls.map(([request]) => request.profile),
+  ).toEqual(['mp4', 'm4a', 'jpeg']);
+});

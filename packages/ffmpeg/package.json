@@ -1,0 +1,76 @@
+{
+  "name": "react-native-media-forge-ffmpeg",
+  "version": "0.2.0-alpha.1",
+  "description": "Source-only FFmpeg engine for React Native Media Forge",
+  "license": "MIT",
+  "private": true,
+  "author": "react-native-ffmpeg-classic contributors",
+  "homepage": "https://github.com/divyansh0908/react-native-ffmpeg-classic#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/divyansh0908/react-native-ffmpeg-classic.git",
+    "directory": "packages/ffmpeg"
+  },
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "source": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "src",
+    "cpp",
+    "android/CMakeLists.txt",
+    "android/prebuilt.cmake",
+    "ios/*.h",
+    "ios/*.mm",
+    "RNFFmpegClassic.podspec",
+    "react-native.config.js",
+    "scripts/env.sh",
+    "ffmpeg-build/versions.env",
+    "ffmpeg-build/notices.sh",
+    "ffmpeg-build/variants/restricted.flags",
+    "ffmpeg-build/lib/common.sh",
+    "ffmpeg-build/lib/toolchain.sh",
+    "ffmpeg-build/patches/fftools/*.py",
+    "ffmpeg-build/patches/fftools/*.h",
+    "ffmpeg-build/patches/fftools/*.mk",
+    "ffmpeg-build/build-tools.sh",
+    "ffmpeg-build/build-android.sh",
+    "ffmpeg-build/build-ios.sh",
+    "ffmpeg-build/package-xcframeworks.sh",
+    "ffmpeg-build/local-ios.sh",
+    "ffmpeg-build/license-gate.sh",
+    "ffmpeg-build/check-android-elf.sh",
+    "ffmpeg-build/codec-policy.py",
+    "ffmpeg-build/lib/privacy.py"
+  ],
+  "peerDependencies": {
+    "react": "*",
+    "react-native": ">=0.87.0"
+  },
+  "codegenConfig": {
+    "name": "RNFFmpegClassicSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.ffmpegclassic"
+    },
+    "ios": {
+      "modules": {
+        "NativeFFmpegClassic": {
+          "className": "FFmpegClassicModuleProvider"
+        }
+      }
+    }
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

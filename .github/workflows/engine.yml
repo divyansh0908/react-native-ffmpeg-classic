@@ -13,8 +13,27 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y nasm
-      - run: host-tests/run.sh
+      - run: bash packages/ffmpeg/host-tests/run.sh
         env:
           SANITIZE: ${{ matrix.sanitizer }}
           UBSAN_OPTIONS: halt_on_error=1
           TSAN_OPTIONS: halt_on_error=1
+
+  workspace:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm ci --prefix example
+      - run: npm test
+      - run: npm run pack:npm
+
+  media:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y nasm zlib1g-dev
+      - run: bash packages/ffmpeg/host-tests/media.sh

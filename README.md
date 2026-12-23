@@ -1,141 +1,125 @@
-# react-native-ffmpeg-classic
+# React Native Media Forge
 
-FFmpeg built under LGPL-2.1-or-later for React Native (>= 0.87, New Architecture), implemented
-as a pure C++ Turbo Native Module.
+Native media operations for React Native 0.87+ with the New Architecture.
+The core uses AndroidX Media3 Transformer, MediaExtractor, MediaMuxer and MediaMetadataRetriever
+and Apple AVFoundation. It works without the FFmpeg package or a source build
+of FFmpeg. This preview is unpublished.
 
-The full build contains FFmpeg n9.1, dav1d, LAME, Opus and
-libwebp. Android supports four ABIs from API 24. iOS supports arm64 devices
-and arm64 and x86_64 simulators from iOS 15.1. Use a native build or an Expo
-development build. Expo Go cannot load these native libraries.
-
-## Install
+Install the local core tarball from your app and rebuild the native app.
 
 ```sh
-npm install react-native-ffmpeg-classic@alpha
-npx pod-install  # iOS only
+npm install ./react-native-media-forge-0.2.0-alpha.1.tgz
+# On iOS with a Bundler project
+(cd ios && bundle exec pod install)
 ```
 
-Rebuild your native app. CocoaPods and Gradle download the prebuilt libraries
-and verify their checksums. The source build instructions below are for contributors.
-
-## Transcode and inspect a file
+## Example
 
 ```ts
-import FFmpeg from 'react-native-ffmpeg-classic';
+import Media from 'react-native-media-forge';
 
-async function convert(input: string, output: string) {
-  const info = await FFmpeg.probe(input);
-  console.log(info.durationUs, info.streams);
-  const session = FFmpeg.execute(
-    ['-n', '-i', input, '-vn', '-c:a', 'libopus', '-b:a', '96k', output],
-    {
-      onProgress: ({ outTimeUs }) => console.log(outTimeUs),
-      onLog: ({ message }) => console.log(message),
-    },
-  );
-  // In a cancel button handler, call session.cancel().
-  const { returnCode, cancelled } = await session.result;
-  if (!cancelled && returnCode !== 0) throw new Error('FFmpeg failed: ' + returnCode);
+async function cut(input: string, output: string) {
+  const session = Media.transform({
+    input, output, profile: 'mp4',
+    edits: [{type: 'trim', startMs: 0, endMs: 5000}, {type: 'mute'}],
+  }, {onProgress: e => console.log(e.outTimeUs)});
+  // Connect session.cancel() to a cancel button.
+  const result = await session.result;
+  if (result.cancelled) return;
+  if (result.returnCode !== 0) throw Error('Export failed');
+  return Media.probe(output);
 }
 ```
 
-Use a fresh output path ending in `.opus` for this example. Supply plain paths
-or local `file://` URLs. Export Photos assets and Android content URIs into
-app storage first. Inputs and output locations must be trusted. Network
-protocols are disabled. Arguments exclude the executable name. Use
-`FFmpeg.parseCommand` for quoted text, with no shell expansion.
+Supply absolute local paths or file:// URIs in app-owned storage. Choose a new
+output path and wait for the result before opening it. Invalid options can
+throw immediately. File errors may reject the promise. Code 255 means cancelled.
 
-One command runs at a time. Cancellation is cooperative and returns 255.
-A cancelled job may leave a partial file. Probe runs on a separate worker
-and rejects on input errors. Its result includes the container format,
-duration in microseconds (null if unknown), and each stream's codec, type,
-dimensions, sample rate, channels and display rotation in degrees when available.
-Use `FFmpeg.setLogLevel(24)` to limit future commands to warnings and errors.
-Interactive stdin, reports, progress URLs and process-wide CPU or allocation
-settings are unsupported. Diagnostic logs may include file paths.
+| Profile | Input and behaviour |
+| --- | --- |
+| mp4 | Copy H.264 video with optional AAC audio. Supports trim and mute. |
+| m4a | Copy AAC audio with optional trim. Also available via Media.extractAudio(input, output). |
+| jpeg | Decode a video frame via Media.thumbnail(input, output, timeMs). |
 
-`FFmpeg.getBuildInfo()` reports library versions, licenses and registered
-components. Check hardware availability on each device. For example, select
-`h264_mediacodec` on Android or `h264_videotoolbox` on iOS. A registered
-encoder can still fail to open, especially when an app is backgrounded.
+The MP4 and M4A profiles in `transform` use passthrough. Cuts may fall on
+keyframes. Use the video API below to encode edited frames.
 
-## Engine checks
+## Video editing
 
-Run `host-tests/run.sh` on Linux with GCC, G++, make, NASM and Python 3.
-It builds a small WAV test configuration, audits the writable symbol list,
-runs 500 sessions in one process and compares audio output with the standalone
-CLI. Set `SANITIZE=address,undefined` or `SANITIZE=thread` for separate builds.
-The mobile smoke tests use the full binaries, encode generated audio with
-Opus, check progress delivery and cancel a second session.
+For a local H.264 MP4 recording with optional AAC audio, combine edits in a
+single export. The destination must be new. Times are milliseconds.
 
-## Layout
+```ts
+import Media from 'react-native-media-forge';
 
-| Path | What |
-|---|---|
-| `src/` | TypeScript: codegen spec (`NativeFFmpegClassic.ts`) and public API |
-| `cpp/` | The C++ TurboModule, shared by iOS and Android |
-| `android/` | `CMakeLists.txt` + `prebuilt.cmake` only (pure C++ dependency, no Gradle) |
-| `ios/` | `FFmpegClassicModuleProvider` (hands the C++ module to React Native) |
-| `RNFFmpegClassic.podspec` | iOS integration |
-| `ffmpeg-build/` | Scripts that build FFmpeg; not published to npm |
-| `example/` | React Native 0.89 app wired to the library in the parent folder |
-
-## Build FFmpeg
-
-```bash
-./scripts/setup-dev-env.sh                 # once, on Ubuntu (JDK 17, SDK, NDK, emulator)
-./ffmpeg-build/build-android.sh            # -> prebuilt/android/<abi>/ (or name ABIs)
-./ffmpeg-build/build-ios.sh                # macOS only, then:
-./ffmpeg-build/package-xcframeworks.sh     # -> prebuilt/ios/*.xcframework
+async function edit(input: string, output: string) {
+  const session = Media.pipeline(input)
+    .trim(0, 5000)
+    .crop({ x: 0, y: 0, width: 640, height: 480 })
+    .rotate(90)
+    .resize(360, 480)
+    .compress({ preset: 'small' })
+    .export(output, { onProgress: e => console.log(e.outTimeUs) });
+  const result = await session.result;
+  if (result.cancelled) return;
+  if (result.returnCode) throw Error('Export failed');
+  return Media.probe(output);
+}
 ```
 
-Each target first builds the external libraries (`ffmpeg-build/externals/`)
-from upstream tarballs whose SHA-256 is pinned in `versions.env`, as static
-archives that end up inside the FFmpeg libraries with their symbols hidden.
+Edits always run in trim, crop, clockwise rotation, resize order. Crop uses
+display pixels and must fit within the source. Resize stretches the frame to
+the requested size. Use dimensions supported by the device encoder.
 
-Every build runs `license-gate.sh`. It fails unless FFmpeg is configured as
-**LGPL version 2.1 or later** with exactly the allowlisted libraries, checked
-against every external and hardware library FFmpeg's configure knows about.
-Android builds also run `check-android-elf.sh` (16 KB page alignment, no text
-relocations, sonames, only FFmpeg's API exported); `package-xcframeworks.sh`
-checks the same on iOS. Neither platform's binaries may contain a path from
-the build machine. `ffmpeg-build/size-report.sh` prints the sizes per ABI.
+| Single operation | Example |
+| --- | --- |
+| Compression | `Media.video.compress(input, output, { bitrate: 2000000 })` |
+| Trim | `Media.video.trim(input, output, 1000, 4000)` |
+| Crop | `Media.video.crop(input, output, { x: 0, y: 0, width: 320, height: 240 })` |
+| Rotate | `Media.video.rotate(input, output, 90)` |
+| Resize | `Media.video.resize(input, output, 640, 360)` |
+| Merge | `Media.video.merge([first, second], output, { mute: true })` |
 
-Instead of `prebuilt/`, you can point `RNFF_PREBUILT_DIR` at a directory
-containing `android/` and/or `ios/`.
+Each helper returns a session. Pass `mute` or `onProgress` in the final options
+object. Merge accepts up to 16 clips. Use clips with matching dimensions and
+audio presence, or mute to join clips with and without sound. Video presets
+target 1 Mbps (small), 3 Mbps (balanced, default) or 6 Mbps (high). Explicit
+bitrate is in bits per second, from 100000 to 100000000. Choose a bitrate or
+a preset. Output size depends on source, device and encoder. A low-bitrate
+source can grow. HEVC conversion is outside this preview.
 
-## Run the example (Android)
+## Optional processing
 
-```bash
-cd example && npm install
-emulator -avd rnff_api37_16k &  # or connect a device
-cd android && ./gradlew assembleRelease
-../../scripts/ci/android-smoke-test.sh app/build/outputs/apk/release/app-release.apk
+Install the matching react-native-media-forge-ffmpeg tarball, follow its local
+build instructions and rebuild the app. Media.isFFmpegAvailable() checks native
+registration. The profiles wav-pcm16, flac, png, bmp and avi-ffv1 route to that
+engine. Use Media.probe(path, 'ffmpeg') for its metadata reader. Each session
+uses a single engine. Raw FFmpeg commands are outside the public API.
+
+## Workspace
+
+Use Node 24 and npm 11. The example has its own React Native dependency tree.
+
+```sh
+npm ci
+npm test
+npm run pack:npm
+cd example
+npm ci
+npm test -- --runInBand
+npm run android
 ```
 
-A release APK bundles its JS, so it needs no Metro. CI runs the same test on a
-16 KB-page emulator (`.github/workflows/android.yml`). iOS builds and runs in
-GitHub Actions (`.github/workflows/ios.yml`, macOS 26 runner).
+Turborepo runs the workspace tasks. The pack task writes two source-only
+tarballs to dist. No publication is performed. The example defaults to core only.
+For combined testing, compile the desired target with
+`bash packages/ffmpeg/ffmpeg-build/build-android.sh` or
+`bash packages/ffmpeg/ffmpeg-build/local-ios.sh` from the repository root.
+Export MEDIA_FORGE_FFMPEG=1 before Gradle or pod install, then rebuild.
+Unset it to return to core only and rerun pod install on iOS.
 
-## Licensing and privacy
-
-The React Native wrapper uses the MIT license. The native package includes
-LGPL-2.1-or-later FFmpeg and a modified fftools shared library. The corresponding
-source archive includes the transformation script in
-`ffmpeg-build/patches/fftools`. The build excludes GPL, nonfree and version 3
-components. That configuration alone does not establish patent clearance.
-
-- Include the package’s `THIRD_PARTY_NOTICES.txt` and license texts in your app.
-  Credit [FFmpeg](https://ffmpeg.org/) in About and link to the exact source
-  archive for the binaries you ship. Retain any local patches and rebuild instructions.
-- Keep the shared libraries replaceable. Document how to rebuild and relink
-  with `RNFF_PREBUILT_DIR`. Review distribution terms and the App Store EULA
-  with counsel, including reverse engineering for debugging library modifications.
-- Review codec patents, particularly H.264, HEVC and AAC, for your markets.
-  The full variant includes these codecs.
-- Review the framework privacy manifests against the app's actual file use.
-  The supplied declarations assume app-container files and elapsed-time measurement.
-
-See [FFmpeg's legal checklist](https://ffmpeg.org/legal.html),
-[LGPL 2.1 section 6](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html)
-and [Apple's API reasons](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons).
+The example tests H.264/AAC passthrough and JPEG generation using a synthetic
+two-second fixture. Combined mode adds a WAV to FLAC conversion.
+See [optional engine](packages/ffmpeg/README.md) for build and license details.
+The historical 0.1.0 alphas of react-native-ffmpeg-classic depend on retired
+download URLs and cannot complete a clean native build.
