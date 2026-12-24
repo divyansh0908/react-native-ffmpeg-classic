@@ -11,7 +11,8 @@
   "scripts": {
     "test": "turbo run test",
     "pack:source": "node scripts/ci/pack-npm.mjs",
-    "pack:npm": "turbo run pack:source"
+    "pack:npm": "turbo run pack:source",
+    "docs": "python3 docs/build.py && python3 docs/check.py"
   },
   "devDependencies": {
     "turbo": "2.11.17"

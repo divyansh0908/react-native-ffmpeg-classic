@@ -6,6 +6,7 @@ from pathlib import Path
 from shutil import copyfile
 
 root = Path(__file__).resolve().parent
+version = json.loads((root.parent / 'package.json').read_text())['version']
 out = root.parent / 'dist' / 'docs'
 out.mkdir(parents=True, exist_ok=True)
 (out / '.nojekyll').touch()
@@ -98,7 +99,7 @@ for i, (key, group, title, body, source) in enumerate(pages):
 <a class="skip" href="#content">Skip to content</a>
 <header><div class="bar">
 <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">☰</button>
-<a class="brand" href="index.html"><img src="mark.svg" alt="">Media Forge</a><span class="tag">0.2.0-alpha.1</span>
+<a class="brand" href="index.html"><img src="mark.svg" alt="">Media Forge</a><span class="tag">{version}</span>
 <button id="search" aria-label="Search docs"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
 <a class="github" href="https://github.com/divyansh0908/react-native-ffmpeg-classic" aria-label="GitHub repository">GitHub ↗</a>
 <button id="theme" aria-label="Toggle dark mode">☾</button></div></header>
