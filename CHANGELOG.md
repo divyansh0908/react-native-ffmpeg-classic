@@ -16,6 +16,13 @@ Each release lists the environments it was tested in.
 
 ### Fixed
 
+- Android: adding the plugin to an app that was already built and then
+  rebuilding gave an APK without the FFmpeg libraries, and the app crashed
+  at startup with `couldn't find DSO to load: libswresample_rnff.so`.
+  CMake ran again inside the build, but the Android Gradle Plugin kept the
+  library list from its earlier configure. The plugin now copies its
+  libraries into the app's native library output itself. With
+  0.2.0-alpha.1, delete `android/app/.cxx` after installing the plugin.
 - The plugin's `notices.sh` output names the plugin version, the FFmpeg tag
   and commit, the fftools changes, the shared configure flags and the media
   components, and suggests a credit line. Before, it held only the license
@@ -30,6 +37,40 @@ Each release lists the environments it was tested in.
 - The core package README published in 0.2.0-alpha.1 still tells readers to
   install a plugin "tarball". The source README is fixed and ships with the
   next alpha.
+
+### Tested since 0.2.0-alpha.1
+
+The example checks ran on code identical to the published 0.2.0-alpha.1
+packages, apart from READMEs and `notices.sh`. The clean app checks ran
+on the tarballs from `npm run pack:npm`, which also carry the Android
+packaging fix above.
+
+| Check | Environment | Result |
+| --- | --- | --- |
+| Combined example smoke test and build info | Android 15 emulator, 16 KB pages, x86_64 | Passed |
+| Reliability checks (`android-reliability-test.sh`) | Same emulator, combined build | Passed |
+| Clean React Native 0.87.0 app (`consumer-app.sh`): core only, then with the plugin, then core only after removing it | Built for arm64-v8a, armeabi-v7a, x86_64 and x86 on Linux; each build launched on the same emulator | Passed. APKs of 55,200 KB, 72,604 KB and 55,200 KB; FFmpeg n9.1 reported only with the plugin |
+| The same steps with the published 0.2.0-alpha.1 plugin | Same | Failed: no FFmpeg libraries in the APK and a crash at startup, fixed above |
+
+React Native 0.87 apps build with NDK 27.1.12297006, and the plugin builds
+FFmpeg with NDK 28.2.13676358, so both must be installed. Gradle
+installed 27.1 by itself in this test.
+
+The reliability checks ran four sessions at once, cancelled five merges
+before and during progress, ran an export while the app was in the
+background, and recorded these expected failures. None left a file behind.
+
+| Case | Native core | FFmpeg plugin |
+| --- | --- | --- |
+| Destination already exists | Rejects with `Expected new local output` and leaves the file unchanged | Not tested |
+| Missing input file | Rejects with `Failed to instantiate extractor.` | Not tested |
+| Corrupt input | Rejects (`Failed to instantiate extractor.` for a copy, `setDataSource failed` for an encode) | Resolves with a negative FFmpeg code, `-1094995529` (invalid data) |
+| Truncated MP4 | Rejects with `Required H.264 or AAC track missing` (copy) or `Expected MP4 input` (encode) | Not tested |
+| No audio track for m4a | Rejects with `Required H.264 or AAC track missing` | Not applicable |
+| WAV into the mp4 profile | Rejects with `Required H.264 or AAC track missing` | Not applicable |
+| Merge of clips with and without audio | Rejects with `Mixed audio presence` | Not applicable |
+
+Not yet tested: HEVC recordings, insufficient storage and physical devices.
 
 ## 0.2.0-alpha.1 (2026-12-24)
 

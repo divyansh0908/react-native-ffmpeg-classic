@@ -30,6 +30,25 @@ endforeach()
 add_library(rnffmpegclassic STATIC
   "${RNFF_ROOT}/cpp/NativeFFmpegClassic.cpp")
 
+# AGP packages IMPORTED libraries from metadata it writes when it configures
+# CMake. Adding this package to an app that was already built changes only
+# the autolinking files, so AGP can skip that step and ship libappmodules.so
+# without the libraries it needs, which crashes at startup. Copying them into
+# the library output directory, which AGP always packages, avoids that.
+if(CMAKE_LIBRARY_OUTPUT_DIRECTORY)
+  set(RNFF_RUNTIME_COPIES "")
+  foreach(lib IN LISTS RNFF_FFMPEG_LIBS)
+    set(source "${RNFF_ABI_DIR}/lib/lib${lib}_rnff.so")
+    set(copy "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/lib${lib}_rnff.so")
+    add_custom_command(OUTPUT "${copy}"
+      COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${source}" "${copy}"
+      DEPENDS "${source}" VERBATIM)
+    list(APPEND RNFF_RUNTIME_COPIES "${copy}")
+  endforeach()
+  add_custom_target(rnffmpegclassic_runtime DEPENDS ${RNFF_RUNTIME_COPIES})
+  add_dependencies(rnffmpegclassic rnffmpegclassic_runtime)
+endif()
+
 target_compile_features(rnffmpegclassic PUBLIC cxx_std_20)
 target_include_directories(rnffmpegclassic PUBLIC "${RNFF_ROOT}/cpp")
 
