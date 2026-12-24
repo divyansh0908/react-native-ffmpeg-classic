@@ -115,7 +115,9 @@ def table(rows):
         if i and values:
             values[0] = values[0].replace(' (optional)', ' <small>(optional)</small>')
         html += '<tr>' + ''.join(f'<{cell}>{v}</{cell}>' for v in values) + '</tr>'
-    return '<div class="table"><table>' + html + '</table></div>'
+    # Parameter and property tables keep names and headers on one line.
+    kind = ' api' if cells(rows[0])[:1] in (['Parameter'], ['Property']) else ''
+    return f'<div class="table{kind}"><table>' + html + '</table></div>'
 
 
 def article(body):

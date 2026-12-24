@@ -644,8 +644,8 @@ p strong {
 .table {
   overflow-wrap: normal;
 }
-td:first-child,
-th {
+.api td:first-child,
+.api th {
   white-space: nowrap;
 }
 td code {

@@ -437,6 +437,9 @@ Literal type: union. Acceptable values are: `'small'` | `'balanced'` | `'high'`
 
 See [`Media.video.presets`](#media-video-presets) for the bitrate of each preset.
 
+## License
+`react-native-media-forge` uses the MIT license. On Android it also uses AndroidX Media3 under the Apache License 2.0. List both on your app's open-source licenses screen. See [Licenses and limitations](licensing.html) for what each package lets you do.
+
 # ffmpeg | Packages | react-native-media-forge-ffmpeg
 An optional plugin that adds FFmpeg audio, image and lossless video profiles to Media Forge, compiled locally from pinned source.
 !package react-native-media-forge-ffmpeg | Android, iOS | New Architecture | Source only
@@ -569,12 +572,14 @@ Starts a plugin export. Throws when the request is invalid.
 ### `Profile`
 Literal type: union. Acceptable values are: `'wav-pcm16'` | `'flac'` | `'png'` | `'bmp'` | `'avi-ffv1'`
 
-## Notices and licensing
+## License
+The plugin's own code uses the MIT license. The FFmpeg libraries it builds use the LGPL version 2.1 or later. When you ship an app with the plugin, credit FFmpeg, let people download the exact FFmpeg source you built and don't block them from replacing it. [Licenses and limitations](licensing.html) explains each step in plain language.
+
 Generate the notices for your build from the app directory.
 ```sh
 bash node_modules/react-native-media-forge-ffmpeg/ffmpeg-build/notices.sh > THIRD_PARTY_NOTICES.txt
 ```
-Keep the sources, patches, configuration and notices for your build. See the [FFmpeg licensing overview](https://ffmpeg.org/legal.html) before distributing your app.
+Keep the sources, patches, configuration and notices for your build. See the [FFmpeg licensing overview](https://ffmpeg.org/legal.html) for FFmpeg's own checklist.
 
 ## Learn more
 [Optional FFmpeg plugin guide](plugin.html): prerequisites, platform builds and how to confirm registration.
