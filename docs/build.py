@@ -39,6 +39,9 @@ moved = {
               'diagnostics': 'media-getbuildinfo'},
 }
 
+# Links that leave the docs open in a new tab; docs pages stay in the same tab.
+NEW_TAB = ' target="_blank" rel="noopener"'
+
 TOKEN = re.compile(r'\[((?:`[^`]*`|[^\]`])+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*(.+?)\*\*')
 
 
@@ -48,7 +51,8 @@ def inline(s):
     for m in TOKEN.finditer(s):
         html.append(escape(s[last:m.start()]))
         if m[1] is not None:
-            html.append(f'<a href="{escape(m[2])}">{inline(m[1])}</a>')
+            away = NEW_TAB if re.match(r'https?://', m[2]) else ''
+            html.append(f'<a href="{escape(m[2])}"{away}>{inline(m[1])}</a>')
         elif m[3] is not None:
             html.append(f'<code>{escape(m[3])}</code>')
         else:
@@ -99,7 +103,7 @@ def package(spec):
     pills = ''.join(f'<span class="badge {p.lower()}">{escape(p)}</span>' for p in platforms)
     pills += ''.join(f'<span class="badge">{escape(b)}</span>' for b in badges)
     return (f'<div class="package"><div class="badges">{pills}</div><div class="links">'
-            f'<a href="{repo}">GitHub ↗</a><a href="https://www.npmjs.com/package/{name}">npm ↗</a>'
+            f'<a href="{repo}"{NEW_TAB}>GitHub ↗</a><a href="https://www.npmjs.com/package/{name}"{NEW_TAB}>npm ↗</a>'
             f'<span>Recommended version: <code>{version}</code></span></div></div>')
 
 
@@ -204,10 +208,10 @@ for i, (key, group, title, body, source) in enumerate(pages):
 <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">☰</button>
 <a class="brand" href="index.html"><img src="mark.svg" alt="">Media Forge</a><span class="tag">{version}</span>
 <button id="search" aria-label="Search docs"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
-<a class="github" href="{repo}" aria-label="GitHub repository">GitHub ↗</a>
+<a class="github" href="{repo}"{NEW_TAB} aria-label="GitHub repository, opens in a new tab">GitHub ↗</a>
 <button id="theme" aria-label="Toggle dark mode">☾</button></div></header>
 <div class="layout"><nav id="nav"><div class="tabs"><a class="{learn}" href="index.html">Learn</a><a class="{api}" href="api.html">API Reference</a></div>{nav}
-<h3>Resources</h3><a href="https://www.npmjs.com/package/react-native-media-forge">Core on npm ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge-ffmpeg">Plugin on npm ↗</a></nav>
+<h3>Resources</h3><a href="https://www.npmjs.com/package/react-native-media-forge"{NEW_TAB}>Core on npm ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge-ffmpeg"{NEW_TAB}>Plugin on npm ↗</a></nav>
 <main id="content"><div class="crumb">{crumb} <span>›</span> {group}</div><h1>{title}</h1>{content}
 <footer>{link(i-1,'← Previous')}{link(i+1,'Next →')}</footer></main>
 <div class="toc"><h3>On this page</h3>{toc}</div></div>
