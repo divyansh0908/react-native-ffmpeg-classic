@@ -152,8 +152,9 @@ Unset it to return to core only and rerun pod install on iOS.
 
 The example tests H.264/AAC passthrough and JPEG generation using a synthetic
 two-second fixture. Combined mode adds a WAV to FLAC conversion.
+Record changes and tested environments in [CHANGELOG.md](CHANGELOG.md).
 Edit the documentation in [docs](docs/README.md) and build it with
-`python3 docs/build.py`.
+`npm run docs`, which also checks its links.
 
 ## License
 
