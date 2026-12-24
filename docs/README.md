@@ -1,6 +1,17 @@
 # Media Forge documentation
 
-Edit guide.md or reference.md. The generator reads one page per top-level heading, with a page name, navigation group and title separated by vertical bars. Keep each paragraph on one line. Leave a blank line after a table. Use second-level headings for the page outline.
+Edit guide.md for the Learn tab or reference.md for the API Reference tab. The generator reads one page per top-level heading, with a page name, navigation group and title separated by vertical bars. The first line of a page is its description. Keep each paragraph on one line. Leave a blank line after a table. Use second-level headings for the page outline and third-level headings for methods and types.
+
+## Package reference format
+
+reference.md follows the layout of the Expo SDK reference, such as https://docs.expo.dev/versions/latest/sdk/captureRef/. Each package page has the package name as its title, a one-line description, a `!package <npm name> | <platforms> | <badges>` line, an introduction, then Installation, Usage, API, Methods and Types sections.
+
+- A method heading is its signature in code, such as ``### `Media.probe(path, engine)` ``. Its anchor is the name alone, `#media-probe`, and the outline shows `Media.probe()`.
+- Follow a method heading with a Parameter, Type and Description table, one sentence on what it does, and a `**Returns:**` line. Mark optional parameters with ` (optional)` after the name and end the description with `Default: <value>`.
+- Describe a type with a Property, Type and Description table. Escape a vertical bar inside a cell as `\|`.
+- A fenced block with the language `install` and a package spec renders a terminal with npm, yarn, pnpm and bun tabs.
+
+The old helpers, pipeline, transform and probe pages are generated as redirects to their new anchors in api.html. Update `moved` in build.py if an anchor they point to changes. The build fails when a redirect target is missing or two headings on a page share an anchor.
 
 ## Build and check
 

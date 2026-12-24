@@ -32,8 +32,8 @@ Install the native core in an existing React Native app. It uses AVFoundation on
 Use a native build or Expo development build. Expo Go cannot load this module. Run the following commands in your app directory.
 
 ## Install from npm
-```sh
-npm install --save-exact react-native-media-forge@alpha
+```install
+react-native-media-forge@alpha
 ```
 This guide covers `0.2.0-alpha.1`. To reproduce it exactly, replace `@alpha` with `@0.2.0-alpha.1`.
 
@@ -213,8 +213,8 @@ Add FFmpeg for WAV, FLAC, PNG, BMP or lossless AVI. The plugin ships source and 
 
 ## Install the plugin
 Start with the [native core](installation.html). Use a project path without spaces and writable node_modules. Install Git, Python 3, make, a C compiler, pkg-config and NASM.
-```sh
-npm install --save-exact react-native-media-forge-ffmpeg@alpha
+```install
+react-native-media-forge-ffmpeg@alpha
 ```
 
 ## Build on macOS for iOS
@@ -254,3 +254,71 @@ The plugin has no command-line media execution API and accepts no raw FFmpeg fil
 bash node_modules/react-native-media-forge-ffmpeg/ffmpeg-build/notices.sh > THIRD_PARTY_NOTICES.txt
 ```
 Keep the sources, patches, configuration and notices for your build. See the [FFmpeg licensing overview](https://ffmpeg.org/legal.html) before distributing your app.
+
+# sessions | Guides | Progress and cancellation
+Each export returns a session immediately. Keep the session to cancel it, and await its result before reading the file.
+
+## Track a job
+```ts
+import Media from 'react-native-media-forge';
+
+function begin(input: string, output: string) {
+  const job = Media.video.compress(input, output, {
+    onProgress: event => {
+      console.log(event.sessionId, event.outTimeUs / 1_000_000);
+    },
+  });
+
+  return {
+    stop: () => job.cancel(),
+    finished: job.result.then(({ cancelled, returnCode }) => {
+      if (cancelled) return null;
+      if (returnCode !== 0) throw Error('Export failed');
+      return output;
+    }),
+  };
+}
+```
+Call `begin` inside a try block. Bind the returned `stop` function to a cancel button and await `finished` inside the same try block. Cancel on unmount if the job should end with the screen.
+
+## How callbacks work
+The core increments an in-memory ID for each new session. IDs are local to the loaded module and can reset after a reload. It registers requested listeners before starting work, then forwards only events with that ID. Use the same core import throughout an app that uses both engines.
+
+Subscriptions are removed when the promise resolves or rejects, and if starting the job throws. You do not need to unsubscribe manually. Avoid assuming a fixed event frequency.
+
+## Read the result
+| Signal | How to respond |
+| returnCode 0 | Open the new output file. |
+| returnCode 255 | Treat as cancelled. The cancelled flag is true. |
+| Other return code | Report a failed export. |
+| Throw or rejected promise | Handle validation, storage or native errors in a try/catch. |
+
+`cancel()` requests cancellation by session ID. Wait for the result to determine how the job finished. A job can complete before the request takes effect.
+
+## Progress fields
+Every event includes `sessionId`, `outTimeUs`, `frame`, `fps`, `totalSizeBytes`, `bitrateKbps` and `speed`. Some fields stay at zero depending on the backend. See [`ProgressEvent`](api.html#progressevent) for which engine fills each field. For a percentage, divide output time by the expected edited duration in microseconds, when known.
+
+# troubleshooting | Guides | Troubleshooting
+Start with the smallest failing operation. Record the platform, package versions, input codec, selected profile and returned error.
+
+## Native module missing
+Check that React Native 0.87+ uses the New Architecture. Reinstall pods for iOS and rebuild your app. Check the linked packages from your app directory.
+```sh
+npm ls react-native-media-forge react-native-media-forge-ffmpeg
+npx react-native config
+```
+
+## FFmpeg is unavailable
+A false result from `Media.isFFmpegAvailable()` is expected without the plugin. If installed, check the [plugin build](plugin.html) for the target platform. Run it again after npm ci. Match Android ABIs with Gradle, or run pod install after generating iOS frameworks.
+
+## Unsupported recording
+Inspect the file with [`Media.probe`](api.html#media-probe). A .mp4 extension alone does not guarantee H.264. For HEVC, record or export an H.264 copy before processing. For audio edits in the plugin, supply PCM WAV or FLAC.
+
+## Invalid path or destination
+Use a full local path or file URI. Copy content URIs and remote files into your app’s storage first. Ensure the output directory exists, is writable and has enough free space. Use a fresh filename.
+
+## Unexpected output
+For keyframe-aligned cuts, passthrough trim can differ from the exact requested time. Try `Media.video.trim` to re-encode. If resizing fails, try a smaller even frame size. For unexpected file sizes, compare the requested bitrate with the source bitrate.
+
+## Report a problem
+[Open a GitHub issue](https://github.com/divyansh0908/react-native-ffmpeg-classic/issues) with a minimal example. Remove private file paths and personal media from logs before sharing.

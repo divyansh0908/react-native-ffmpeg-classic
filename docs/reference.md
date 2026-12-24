@@ -1,178 +1,162 @@
-# sessions | Guides | Progress and cancellation
-Each export returns a session immediately. Keep the session to cancel it, and await its result before reading the file.
+# api | Packages | react-native-media-forge
+A library that trims, compresses, crops and merges local videos, and saves audio tracks and still frames, with each platform's native media APIs.
+!package react-native-media-forge | Android, iOS | New Architecture
 
-## Track a job
-```ts
+`react-native-media-forge` edits local media files with AVFoundation on iOS and with Android's platform media APIs and AndroidX Media3 on Android. It writes H.264 MP4 video, copies AAC audio into M4A and saves JPEG frames. Each export runs as a session that you can track and cancel.
+
+For WAV, FLAC, PNG, BMP or lossless AVI output, add the optional [`react-native-media-forge-ffmpeg`](ffmpeg.html) plugin. Once the plugin is linked, the same `Media` import routes those profiles to it.
+
+## Installation
+```install
+react-native-media-forge@alpha
+```
+If you are installing this in an [existing React Native app](installation.html), it needs React Native 0.87 or later with the New Architecture. Run `pod install` in the ios directory, then rebuild the app. Reloading JavaScript alone does not load a new native module.
+
+> Expo Go cannot load this module. Use a native build or an Expo development build.
+
+## Usage
+This component exports the first five seconds of an H.264 recording with the `small` preset, shows progress and can cancel the export.
+```tsx
+import { useRef, useState } from 'react';
+import { Button, Text, View } from 'react-native';
 import Media from 'react-native-media-forge';
 
-function begin(input: string, output: string) {
-  const job = Media.video.compress(input, output, {
-    onProgress: event => {
-      console.log(event.sessionId, event.outTimeUs / 1_000_000);
-    },
-  });
+type Session = ReturnType<typeof Media.transform>;
+type Props = { input: string; output: string };
 
-  return {
-    stop: () => job.cancel(),
-    finished: job.result.then(({ cancelled, returnCode }) => {
-      if (cancelled) return null;
-      if (returnCode !== 0) throw Error('Export failed');
-      return output;
-    }),
-  };
+export default function ExportPreview({ input, output }: Props) {
+  const job = useRef<Session | null>(null);
+  const [status, setStatus] = useState('Ready');
+
+  async function start() {
+    try {
+      job.current = Media.pipeline(input)
+        .trim(0, 5000)
+        .compress({ preset: 'small' })
+        .export(output, {
+          onProgress: event => setStatus(Math.round(event.outTimeUs / 50_000) + '%'),
+        });
+      const { returnCode, cancelled } = await job.current.result;
+      setStatus(cancelled ? 'Cancelled' : returnCode === 0 ? 'Saved' : 'Failed');
+    } catch {
+      setStatus('Failed');
+    }
+  }
+
+  return (
+    <View>
+      <Text>{status}</Text>
+      <Button title="Export preview" onPress={start} />
+      <Button title="Cancel" onPress={() => job.current?.cancel()} />
+    </View>
+  );
 }
 ```
-Call `begin` inside a try block. Bind the returned `stop` function to a cancel button and await `finished` inside the same try block. Cancel on unmount if the job should end with the screen.
+Pass absolute local paths and a new output path for each export. The percentage divides the output time by the five-second length of the trimmed clip. See [progress and cancellation](sessions.html) for how sessions report results.
 
-## How callbacks work
-The core increments an in-memory ID for each new session. IDs are local to the loaded module and can reset after a reload. It registers requested listeners before starting work, then forwards only events with that ID. Use the same core import throughout an app that uses both engines.
-
-Subscriptions are removed when the promise resolves or rejects, and if starting the job throws. You do not need to unsubscribe manually. Avoid assuming a fixed event frequency.
-
-## Read the result
-| Signal | How to respond |
-| returnCode 0 | Open the new output file. |
-| returnCode 255 | Treat as cancelled. The cancelled flag is true. |
-| Other return code | Report a failed export. |
-| Throw or rejected promise | Handle validation, storage or native errors in a try/catch. |
-
-`cancel()` requests cancellation by session ID. Wait for the result to determine how the job finished. A job can complete before the request takes effect.
-
-## Progress fields
-Every event includes `sessionId`, `outTimeUs`, `frame`, `fps`, `totalSizeBytes`, `bitrateKbps` and `speed`. Some fields may stay at zero depending on the backend. For a percentage, divide output time by the expected edited duration in microseconds, when known.
-
-# troubleshooting | Guides | Troubleshooting
-Start with the smallest failing operation. Record the platform, package versions, input codec, selected profile and returned error.
-
-## Native module missing
-Check that React Native 0.87+ uses the New Architecture. Reinstall pods for iOS and rebuild your app. Check the linked packages from your app directory.
-```sh
-npm ls react-native-media-forge react-native-media-forge-ffmpeg
-npx react-native config
-```
-
-## FFmpeg is unavailable
-A false result from `Media.isFFmpegAvailable()` is expected without the plugin. If installed, check the [plugin build](plugin.html) for the target platform. Run it again after npm ci. Match Android ABIs with Gradle, or run pod install after generating iOS frameworks.
-
-## Unsupported recording
-Inspect the file with [probe](probe.html). A .mp4 extension alone does not guarantee H.264. For HEVC, record or export an H.264 copy before processing. For audio edits in the plugin, supply PCM WAV or FLAC.
-
-## Invalid path or destination
-Use a full local path or file URI. Copy content URIs and remote files into your app’s storage first. Ensure the output directory exists, is writable and has enough free space. Use a fresh filename.
-
-## Unexpected output
-For keyframe-aligned cuts, passthrough trim can differ from the exact requested time. Try `Media.video.trim` to re-encode. If resizing fails, try a smaller even frame size. For unexpected file sizes, compare the requested bitrate with the source bitrate.
-
-## Report a problem
-[Open a GitHub issue](https://github.com/divyansh0908/react-native-ffmpeg-classic/issues) with a minimal example. Remove private file paths and personal media from logs before sharing.
-
-# api | API overview | Media
-Import the default Media object from the native core. It routes supported plugin profiles automatically when the optional module is linked.
-
+## API
 ```ts
 import Media from 'react-native-media-forge';
 ```
-Examples assume absolute local paths, distinct destinations and an async function around each await.
+Every method is also a named export, for example `import { probe, video } from 'react-native-media-forge'`. Paths are absolute local paths or `file://` URIs. Methods that start an export return a [`Session`](#session) immediately and throw synchronously when the request is invalid.
+
+## Constants
+### `Media.video.presets`
+Type: `Readonly<{ small: number, balanced: number, high: number }>`
+
+Target video bitrates in bits per second for each [`VideoPreset`](#videopreset). Also exported as `videoPresets`.
+
+| Preset | Bitrate | Approximate video size per minute |
+| --- | --- | --- |
+| `small` | `1_000_000` | 7.5 MB |
+| `balanced` (default) | `3_000_000` | 22.5 MB |
+| `high` | `6_000_000` | 45 MB |
+
+Sizes exclude audio and container overhead and depend on the device encoder.
 
 ## Methods
-| Entry point | Use |
-| [Media.video](helpers.html) | Encode, trim, crop, rotate, resize or merge H.264 MP4. |
-| [Media.pipeline](pipeline.html) | Compose a single-input video export. |
-| [Media.transform](transform.html) | Copy streams or apply typed edits by profile. |
-| [Media.extractAudio](transform.html#shortcuts) | Save the AAC track as M4A. |
-| [Media.thumbnail](transform.html#shortcuts) | Save one video frame as JPEG. |
-| [Media.probe](probe.html) | Read format, duration and stream metadata. |
-| [Media.capabilities](probe.html#capabilities) | List registered output profiles. |
-| [Media.isFFmpegAvailable](probe.html#capabilities) | Check plugin registration. |
-| [Media.getBuildInfo](probe.html#diagnostics) | Read the optional FFmpeg build details. |
-| [Media.setLogLevel](probe.html#diagnostics) | Set the plugin log level. |
+### `Media.capabilities()`
+Lists the output profiles that each engine can write in this build. The `ffmpeg` list is empty when the plugin isn't linked. It doesn't check an input's codec or the device encoder.
 
-## Session
+**Returns:** `{ native: string[], ffmpeg: string[] }`
+
+### `Media.extractAudio(input, output, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of a video with an AAC track. |
+| `output` | `string` | Destination M4A path. |
+| `options` (optional) | [`Options`](#options) | Progress callback. Default: `{}` |
+
+Copies the AAC track into an M4A file without re-encoding it. Same as `Media.transform` with the `m4a` profile and no edits. For part of the track, call [`Media.transform`](#media-transform) with a `trim` edit.
+
+**Returns:** [`Session`](#session)
+
+### `Media.getBuildInfo()`
+Requires the [FFmpeg plugin](ffmpeg.html). Reads the plugin's FFmpeg version, license, configuration and compiled components. Throws when the plugin isn't linked.
+
+**Returns:** [`BuildInfo`](#buildinfo)
+
+### `Media.isFFmpegAvailable()`
+Checks whether the FFmpeg plugin is registered in this build. `false` is expected for a core-only install.
+
+**Returns:** `boolean`
+
+### `Media.pipeline(input)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of an H.264 video. |
+
+Creates an immutable plan for a single-input video export. Nothing runs until you call [`export`](#export). The plan applies trim, crop, rotate and resize in that order, whatever the call order. Each edit can appear once. To join files, use [`Media.video.merge`](#media-video-merge).
+
+**Returns:** A pipeline. See [Pipeline methods](#pipeline-methods).
+
+### `Media.probe(path, engine)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` | `string` | Local path or `file://` URI. |
+| `engine` (optional) | `'native' \| 'ffmpeg'` | Engine that reads the file. Pass `'ffmpeg'` for a plugin input, which requires the plugin. Default: `'native'` |
+
+Reads the container format, duration and streams of a local file. Probe inputs before you plan an export, and outputs after the session succeeds.
+
 ```ts
-type Session = {
-  id: number;
-  cancel: () => void;
-  result: Promise<{ returnCode: number; cancelled: boolean }>;
-};
-```
-All export methods return this shape. The pipeline starts work only on export. See [progress and cancellation](sessions.html) for error handling and cleanup.
-
-# helpers | Native video | Media.video
-Each method returns a session. Input and output are path strings. The destination is an MP4 file. These operations use native encoding.
-
-## compress
-```ts
-Media.video.compress(input, output, { preset: 'small' })
-```
-Pass `small`, `balanced` or `high` as preset. Alternatively pass an integer `bitrate` from 100,000 to 100,000,000 bits per second. `Media.video.presets` maps preset names to bitrates.
-
-## trim
-```ts
-Media.video.trim(input, output, 1000, 4000)
-```
-Start and end are integer milliseconds. Start must be nonnegative and earlier than the end. End must be at most 86,400,000.
-
-## crop
-```ts
-Media.video.crop(input, output, {
-  x: 0, y: 0, width: 320, height: 240,
-})
-```
-Position relative to the top-left corner of the displayed frame. Keep the entire rectangle inside the source.
-
-## rotate
-```ts
-Media.video.rotate(input, output, 90)
-```
-Use 90, 180 or 270 degrees clockwise.
-
-## resize
-```ts
-Media.video.resize(input, output, 640, 360)
-```
-Width and height are integer pixels from 1 to 8192. Device encoders impose additional limits. Match the source aspect ratio to avoid distortion.
-
-## merge
-```ts
-Media.video.merge([first, second], output, { mute: true })
-```
-Pass one to sixteen compatible clips with matching display dimensions. Keep audio presence consistent or mute all inputs.
-
-## Shared options
-Every helper accepts a final options object with optional `mute` and `onProgress`. Only compress accepts preset or bitrate. Use [pipeline](pipeline.html) to set compression while applying other single-clip edits.
-
-# pipeline | Native video | Media.pipeline
-`Media.pipeline(input)` creates an immutable video edit plan. Store the returned value from each method or chain calls directly.
-
-## Branch a pipeline
-```ts
-const base = Media.pipeline(input).trim(0, 3000);
-const preview = base.resize(640, 360).compress({ preset: 'small' });
-const full = base.compress({ preset: 'high' });
-const first = await preview.export(previewPath).result;
-if (first.returnCode === 0) {
-  const second = await full.export(fullPath).result;
-  console.log(second);
+const info = await Media.probe(input);
+for (const stream of info.streams) {
+  console.log(stream.type, stream.codec, stream.rotation);
 }
 ```
-The original base remains reusable. Use unique destinations for every export.
+**Returns:** [`Promise<ProbeInfo>`](#probeinfo)
 
-## Methods
-| Method | Parameters |
-| trim(startMs, endMs) | Start and end in milliseconds. |
-| crop(rect) | Object with x, y, width and height. |
-| rotate(degrees) | 90, 180 or 270 clockwise. |
-| resize(width, height) | Output dimensions in pixels. |
-| compress(options) | A preset or target bitrate. Defaults to balanced. |
-| export(output, options) | Optional mute and onProgress. Returns a session. |
+### `Media.setLogLevel(level)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `level` | `number` | FFmpeg log level, such as `16` for errors, `24` for warnings or `32` for information. |
 
-## Execution order
-Trim → crop → rotate → resize → encode. Supplying the same operation twice throws. The builder works on a single input. See [merge](helpers.html#merge) for joining files.
+Requires the [FFmpeg plugin](ffmpeg.html). Sets the log level of plugin sessions. Pass `onLog` in the options of [`Media.transform`](#media-transform) to receive messages. Throws when the plugin isn't linked.
 
-# transform | Transforms | Media.transform
-`Media.transform(request, options?)` starts a session. The output profile chooses the backend, independently of the filename.
+**Returns:** `void`
 
-## Request
+### `Media.thumbnail(input, output, timeMs, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of a video. |
+| `output` | `string` | Destination JPEG path. |
+| `timeMs` (optional) | `number` | Frame time in milliseconds, from 0 to 86,400,000. Default: `0` |
+| `options` (optional) | [`Options`](#options) | Progress callback. Default: `{}` |
+
+Saves one video frame as a JPEG. Same as `Media.transform` with the `jpeg` profile and a `frameAt` edit.
+
+**Returns:** [`Session`](#session)
+
+### `Media.transform(request, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `request` | [`Request`](#request) | Input, output, profile and edits. |
+| `options` (optional) | [`Options`](#options) | Progress and log callbacks. Only plugin profiles send logs. Default: `{}` |
+
+Starts a typed export. The output [`Profile`](#profile) chooses the engine, whatever the filename: `mp4`, `m4a` and `jpeg` run natively, and the other profiles require the plugin. Throws when the request is invalid, or when it names a plugin profile and the plugin isn't linked.
+
+The `mp4` and `m4a` profiles copy streams without re-encoding, so a trim can differ from the requested time because cuts align to keyframes. Use [`Media.video.trim`](#media-video-trim) to re-encode instead.
+
 ```ts
 const task = Media.transform({
   input,
@@ -185,70 +169,412 @@ const task = Media.transform({
 }, { onProgress: event => console.log(event.outTimeUs) });
 const result = await task.result;
 ```
-The request accepts only `input`, `output`, `profile` and an optional list of up to 32 edits. The optional second argument accepts onProgress and plugin-only onLog. Native profiles reject duplicate edit types.
+**Returns:** [`Session`](#session)
 
-## Profiles
-| Profile | Supported edits |
-| mp4 | H.264 passthrough with trim and mute. |
-| m4a | AAC passthrough with trim. |
-| jpeg | frameAt for a video frame. |
-| wav-pcm16, flac | Plugin audio edits. |
-| png, bmp | Plugin image edits and frameAt. |
-| avi-ffv1 | Plugin audio and image edits except frameAt, plus fps and mute. |
+### `Media.video.compress(input, output, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of an H.264 video. |
+| `output` | `string` | Destination MP4 path. |
+| `options` (optional) | [`CompressionOptions`](#compressionoptions) & [`VideoOptions`](#videooptions) | A preset or a bitrate, plus `mute` and `onProgress`. Default: `{}`, the `balanced` preset |
 
-## Shortcuts
+Re-encodes the video at the target bitrate and keeps the frame dimensions. Resize separately to reduce resolution. A low-bitrate input can grow. Passing both a preset and a bitrate throws.
+
+**Returns:** [`Session`](#session)
+
+### `Media.video.crop(input, output, rect, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of an H.264 video. |
+| `output` | `string` | Destination MP4 path. |
+| `rect` | [`CropRect`](#croprect) | Area to keep, measured from the top-left corner of the displayed frame. |
+| `options` (optional) | [`VideoOptions`](#videooptions) | `mute` and `onProgress`. |
+
+Crops the frame and re-encodes with the `balanced` preset. Keep the whole rectangle inside the source frame.
+
+**Returns:** [`Session`](#session)
+
+### `Media.video.merge(inputs, output, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `inputs` | `readonly string[]` | One to sixteen local H.264 clips, in playback order. |
+| `output` | `string` | Destination MP4 path. Must not be one of the inputs. |
+| `options` (optional) | [`VideoOptions`](#videooptions) | `mute` and `onProgress`. |
+
+Joins clips into one MP4 with the `balanced` preset. Clips need matching display dimensions. Keep audio presence consistent, or pass `mute: true` to combine silent clips with clips that have audio. Trim clips in separate exports before merging them.
+
+**Returns:** [`Session`](#session)
+
+### `Media.video.resize(input, output, width, height, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of an H.264 video. |
+| `output` | `string` | Destination MP4 path. |
+| `width` | `number` | Output width in pixels, from 1 to 8192. |
+| `height` | `number` | Output height in pixels, from 1 to 8192. |
+| `options` (optional) | [`VideoOptions`](#videooptions) | `mute` and `onProgress`. |
+
+Scales the frame to exactly `width` × `height` and re-encodes with the `balanced` preset. Match the source aspect ratio to avoid stretching. Device encoders add limits, so prefer even dimensions.
+
+**Returns:** [`Session`](#session)
+
+### `Media.video.rotate(input, output, degrees, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of an H.264 video. |
+| `output` | `string` | Destination MP4 path. |
+| `degrees` | `90 \| 180 \| 270` | Clockwise rotation. |
+| `options` (optional) | [`VideoOptions`](#videooptions) | `mute` and `onProgress`. |
+
+Rotates the frame clockwise and re-encodes with the `balanced` preset.
+
+**Returns:** [`Session`](#session)
+
+### `Media.video.trim(input, output, startMs, endMs, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of an H.264 video. |
+| `output` | `string` | Destination MP4 path. |
+| `startMs` | `number` | Start in milliseconds, 0 or more and earlier than `endMs`. |
+| `endMs` | `number` | End in milliseconds, at most 86,400,000. |
+| `options` (optional) | [`VideoOptions`](#videooptions) | `mute` and `onProgress`. |
+
+Keeps the time range and re-encodes it with the `balanced` preset. For a faster cut without re-encoding, use [`Media.transform`](#media-transform) with the `mp4` profile.
+
+**Returns:** [`Session`](#session)
+
+## Pipeline methods
+[`Media.pipeline`](#media-pipeline) returns a pipeline with these methods. Each method except `export` returns a new pipeline and leaves the original unchanged, so you can branch from a shared base.
 ```ts
-Media.extractAudio(input, audioPath)
-Media.thumbnail(input, jpegPath, 1500)
-```
-Both accept an optional final options object. Thumbnail defaults to zero milliseconds. With the core import these produce M4A and JPEG. The standalone plugin import has different defaults for these shortcuts, WAV and PNG.
-
-## Edit parameters
-All edits have a type. Parameter values are integers except speed. See the [audio and image recipes](audio.html).
-| Type | Additional fields |
-| trim | startMs ≥ 0, endMs greater than start and ≤ 86,400,000 |
-| volume | gainDb from −96 to 24 |
-| resample | sampleRateHz from 8,000 to 192,000 |
-| channels | count of 1 or 2 |
-| fadeIn, fadeOut | durationMs from 1 to 86,400,000 |
-| speed | factor from 0.5 to 2 |
-| resize | width and height from 1 to 8192 |
-| crop | Same dimensions, plus x and y from 0 to 65,535 |
-| rotate | degrees of 90, 180 or 270 |
-| frameAt | timeMs from 0 to 86,400,000 |
-| fps | rate from 1 to 120 |
-| flipHorizontal, flipVertical, grayscale, mute | No additional fields |
-
-# probe | Transforms | Metadata and capabilities
-Inspect local inputs before planning an export, then check the resulting file after the session succeeds.
-
-## probe
-```ts
-const info = await Media.probe(input);
-for (const stream of info.streams) {
-  console.log(stream.type, stream.codec, stream.rotation);
+const base = Media.pipeline(input).trim(0, 3000);
+const preview = base.resize(640, 360).compress({ preset: 'small' });
+const full = base.compress({ preset: 'high' });
+const first = await preview.export(previewPath).result;
+if (first.returnCode === 0) {
+  const second = await full.export(fullPath).result;
+  console.log(second);
 }
 ```
-The optional second argument is `'native'` by default. Pass `'ffmpeg'` for a plugin input. Probe resolves to a format string, nullable durationUs and a streams array.
+Use a different destination for every export. Adding the same edit twice throws.
 
-| Stream fields | Meaning |
-| index, type, codec | Stream identity and encoding |
-| width, height, rotation | Frame dimensions and nullable orientation |
-| sampleRate, channels | Audio sampling rate and channel count |
+### `compress(options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `options` (optional) | [`CompressionOptions`](#compressionoptions) | A preset or a bitrate. Default: `{}`, the `balanced` preset |
 
-## capabilities
-```ts
-const { native, ffmpeg } = Media.capabilities();
-console.log(native, ffmpeg, Media.isFFmpegAvailable());
+Sets the export bitrate. Without this call, the export uses the `balanced` preset.
+
+**Returns:** A new pipeline.
+
+### `crop(rect)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `rect` | [`CropRect`](#croprect) | Area to keep, in displayed pixels before rotation and resizing. |
+
+**Returns:** A new pipeline.
+
+### `export(output, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `output` | `string` | Destination MP4 path. Must differ from the input. |
+| `options` (optional) | [`VideoOptions`](#videooptions) | `mute` and `onProgress`. |
+
+Starts the export and validates the bitrate. You can export the same pipeline more than once to different destinations.
+
+**Returns:** [`Session`](#session)
+
+### `resize(width, height)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `width` | `number` | Output width in pixels, from 1 to 8192. |
+| `height` | `number` | Output height in pixels, from 1 to 8192. |
+
+**Returns:** A new pipeline.
+
+### `rotate(degrees)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `degrees` | `90 \| 180 \| 270` | Clockwise rotation. |
+
+**Returns:** A new pipeline.
+
+### `trim(startMs, endMs)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `startMs` | `number` | Start in milliseconds, 0 or more and earlier than `endMs`. |
+| `endMs` | `number` | End in milliseconds, at most 86,400,000. |
+
+**Returns:** A new pipeline.
+
+## Types
+### `BuildInfo`
+Requires the [FFmpeg plugin](ffmpeg.html).
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `avutilVersion` | `string` | Version of the linked libavutil. |
+| `components` | `Record<string, boolean>` | Compiled components, keyed `<kind>:<name>`, where kind is `decoder`, `encoder`, `muxer`, `demuxer` or `filter`. |
+| `configuration` | `string` | FFmpeg build configuration. |
+| `ffmpegVersion` | `string` | FFmpeg version. |
+| `libraries` | `Record<'avutil' \| 'swresample' \| 'swscale' \| 'avcodec' \| 'avformat' \| 'avfilter', LibraryInfo>` | Version and license of each FFmpeg library, as [`LibraryInfo`](#libraryinfo). |
+| `license` | `string` | FFmpeg license. |
+
+### `CompressionOptions`
+Pass a preset or a bitrate, not both.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `bitrate` (optional) | `number` | Target video bitrate in bits per second, an integer from 100,000 to 100,000,000. |
+| `preset` (optional) | [`VideoPreset`](#videopreset) | Named target bitrate. Default: `'balanced'` |
+
+### `CropRect`
+Integer pixels in the displayed frame, before rotation and resizing.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `height` | `number` | From 1 to 8192. |
+| `width` | `number` | From 1 to 8192. |
+| `x` | `number` | Left edge, from 0 to 65,535. |
+| `y` | `number` | Top edge, from 0 to 65,535. |
+
+### `Edit`
+Literal type: union of objects with a `type` and the fields below. All values are integers except `factor`. A request can hold up to 32 edits, and the native profiles accept each edit type once. See the [audio and image recipes](audio.html).
+
+| Type | Fields | Profiles |
+| --- | --- | --- |
+| `trim` | `startMs`: 0 or more. `endMs`: later than `startMs`, at most 86,400,000. | `mp4`, `m4a`, `wav-pcm16`, `flac`, `avi-ffv1` |
+| `volume` | `gainDb`: −96 to 24. | `wav-pcm16`, `flac`, `avi-ffv1` |
+| `resample` | `sampleRateHz`: 8,000 to 192,000. | `wav-pcm16`, `flac`, `avi-ffv1` |
+| `channels` | `count`: `1` or `2`. | `wav-pcm16`, `flac`, `avi-ffv1` |
+| `fadeIn`, `fadeOut` | `durationMs`: 1 to 86,400,000. | `wav-pcm16`, `flac`, `avi-ffv1` |
+| `speed` | `factor`: 0.5 to 2. | `wav-pcm16`, `flac`, `avi-ffv1` |
+| `resize` | `width`, `height`: 1 to 8192. | `png`, `bmp`, `avi-ffv1` |
+| `crop` | `width`, `height`: 1 to 8192. `x`, `y`: 0 to 65,535. | `png`, `bmp`, `avi-ffv1` |
+| `rotate` | `degrees`: `90`, `180` or `270`. | `png`, `bmp`, `avi-ffv1` |
+| `flipHorizontal`, `flipVertical`, `grayscale` | None | `png`, `bmp`, `avi-ffv1` |
+| `frameAt` | `timeMs`: 0 to 86,400,000. | `jpeg`, `png`, `bmp` |
+| `fps` | `rate`: 1 to 120. | `avi-ffv1` |
+| `mute` | None | `mp4`, `avi-ffv1` |
+
+### `LibraryInfo`
+| Property | Type | Description |
+| --- | --- | --- |
+| `license` | `string` | License, for example `LGPL version 2.1 or later`. |
+| `version` | `string` | `major.minor.micro`, for example `62.28.100`. |
+
+### `LogEvent`
+| Property | Type | Description |
+| --- | --- | --- |
+| `level` | `number` | FFmpeg log level of the message. |
+| `message` | `string` | Log text. |
+| `sessionId` | `number` | Session that logged the message. |
+
+### `Options`
+| Property | Type | Description |
+| --- | --- | --- |
+| `onLog` (optional) | `(event: LogEvent) => void` | Receives this session's plugin log messages. Native profiles send none. |
+| `onProgress` (optional) | `(event: ProgressEvent) => void` | Receives this session's progress events. |
+
+### `ProbeInfo`
+| Property | Type | Description |
+| --- | --- | --- |
+| `durationUs` | `number \| null` | Duration in microseconds, or `null` when unknown. |
+| `format` | `string` | Container format. |
+| `streams` | `Array<{ index: number, type: string, codec: string, width: number, height: number, sampleRate: number, channels: number, rotation: number \| null }>` | One entry per stream. `index`, `type` and `codec` identify the stream. `width`, `height` and the nullable `rotation` describe video frames. `sampleRate` and `channels` describe audio. |
+
+### `Profile`
+Literal type: union. Acceptable values are: `'mp4'` | `'m4a'` | `'jpeg'` | `'wav-pcm16'` | `'flac'` | `'png'` | `'bmp'` | `'avi-ffv1'`
+
+| Profile | Engine | Output |
+| --- | --- | --- |
+| `mp4` | Native | H.264 MP4, streams copied |
+| `m4a` | Native | AAC in M4A, stream copied |
+| `jpeg` | Native | One video frame as JPEG |
+| `wav-pcm16` | Plugin | 16-bit PCM WAV |
+| `flac` | Plugin | FLAC |
+| `png` | Plugin | PNG |
+| `bmp` | Plugin | BMP |
+| `avi-ffv1` | Plugin | Lossless FFV1 video in AVI |
+
+### `ProgressEvent`
+Events arrive at no fixed rate. Fields a backend doesn't measure stay at `0`.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `bitrateKbps` | `number` | Output bitrate in kbit/s. Plugin sessions only. |
+| `fps` | `number` | Processing rate in frames per second. Plugin sessions only. |
+| `frame` | `number` | Frames written so far. Plugin and Android native sessions. |
+| `outTimeUs` | `number` | Output time reached, in microseconds. |
+| `sessionId` | `number` | Session that sent the event. |
+| `speed` | `number` | Processing speed relative to real time. Plugin sessions only. |
+| `totalSizeBytes` | `number` | Bytes written so far. |
+
+### `Request`
+| Property | Type | Description |
+| --- | --- | --- |
+| `edits` (optional) | [`Edit[]`](#edit) | Up to 32 edits. Default: `[]` |
+| `input` | `string` | Absolute local path or `file://` URI. |
+| `output` | `string` | Destination path. Must differ from `input`. |
+| `profile` | [`Profile`](#profile) | Output format, which also selects the engine. |
+
+### `Session`
+What every export method returns. The package doesn't export a type with this name. Use `ReturnType<typeof Media.transform>` where you need one. See [progress and cancellation](sessions.html).
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `cancel` | `() => void` | Requests cancellation. A job can finish before the request takes effect. |
+| `id` | `number` | Session ID, sent as `sessionId` in events. IDs are local to the loaded module and can reset after a reload. |
+| `result` | `Promise<{ returnCode: number, cancelled: boolean }>` | Settles when the job ends. `returnCode` is `0` on success and `255` when cancelled, which also sets `cancelled`. Rejects on validation, storage or native errors. |
+
+### `VideoOptions`
+| Property | Type | Description |
+| --- | --- | --- |
+| `mute` (optional) | `boolean` | Removes audio from the output. Default: `false` |
+| `onProgress` (optional) | `(event: ProgressEvent) => void` | Receives this session's progress events. |
+
+### `VideoPreset`
+Literal type: union. Acceptable values are: `'small'` | `'balanced'` | `'high'`
+
+See [`Media.video.presets`](#media-video-presets) for the bitrate of each preset.
+
+# ffmpeg | Packages | react-native-media-forge-ffmpeg
+An optional plugin that adds FFmpeg audio, image and lossless video profiles to Media Forge, compiled locally from pinned source.
+!package react-native-media-forge-ffmpeg | Android, iOS | New Architecture | Source only
+
+`react-native-media-forge-ffmpeg` writes WAV, FLAC, PNG, BMP and FFV1 AVI files with FFmpeg n9.1. The package ships source and build scripts, not binaries. Its build command fetches the pinned FFmpeg source and compiles it on your machine.
+
+The plugin accepts typed edits only. It has no command-line API and takes no raw FFmpeg filters or codec options. It excludes H.264, HEVC and AAC, so use the [native core](api.html) for phone recordings.
+
+## Installation
+Install the [native core](api.html#installation) first, then the plugin.
+```install
+react-native-media-forge-ffmpeg@alpha
 ```
-Lists registered profiles. Check the actual input codec and device encoder separately.
+Installing runs no build scripts. Build FFmpeg for each platform from your app directory before you rebuild the app. Use a project path without spaces and writable node_modules. Install Git, Python 3, make, a C compiler, pkg-config and NASM.
 
-## Diagnostics
-```ts
-if (Media.isFFmpegAvailable()) {
-  const build = Media.getBuildInfo();
-  console.log(build.ffmpegVersion, build.license, build.components);
-  Media.setLogLevel(24);
-}
+## Build FFmpeg
+On macOS with Xcode, build the iOS frameworks before installing pods.
+```sh
+npx media-forge-ffmpeg doctor ios
+npx media-forge-ffmpeg build ios
+(cd ios && bundle exec pod install)
+npx react-native run-ios
 ```
-Build info includes configuration, avutilVersion, libraries and components. The numeric log level applies to the plugin. Pass `onLog` to transform to receive a sessionId, numeric level and message.
+On Linux or macOS, set `ANDROID_HOME` to your SDK directory and install NDK `28.2.13676358`.
+```sh
+npx media-forge-ffmpeg doctor android
+npx media-forge-ffmpeg build android
+npx react-native run-android
+```
+| Command | Description |
+| --- | --- |
+| `media-forge-ffmpeg doctor ios` | Checks Xcode, the iOS SDKs and build tools without downloading FFmpeg. |
+| `media-forge-ffmpeg doctor android [abis]` | Checks build tools and the Android NDK without downloading FFmpeg. |
+| `media-forge-ffmpeg build ios` | Builds FFmpeg frameworks for iOS devices and simulators. |
+| `media-forge-ffmpeg build android [abis]` | Builds for the listed ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64` or `x86`. Default: all four |
+
+Configure Gradle for the same ABIs you build. Repeat the build after a clean dependency install. See the [plugin guide](plugin.html) for the full walkthrough.
+
+## Usage
+Once the plugin is linked, the core import routes plugin profiles to it. This converts a PCM WAV recording to FLAC.
+```ts
+import Media from 'react-native-media-forge';
+
+const task = Media.transform({
+  input: inputWav,
+  output: outputFlac,
+  profile: 'flac',
+  edits: [
+    { type: 'trim', startMs: 1000, endMs: 9000 },
+    { type: 'volume', gainDb: -3 },
+    { type: 'resample', sampleRateHz: 48000 },
+    { type: 'fadeOut', durationMs: 500 },
+  ],
+});
+const result = await task.result;
+```
+Check `Media.isFFmpegAvailable()` first. Fade-out buffers audio in memory, so start with short clips.
+
+## API
+```ts
+import Media from 'react-native-media-forge-ffmpeg';
+```
+Most apps should import from [`react-native-media-forge`](api.html), which routes plugin profiles and adds `isFFmpegAvailable`. Use this standalone import to call the plugin directly. Its sessions use negative IDs so they cannot collide with core sessions.
+
+## Methods
+### `Media.capabilities()`
+Lists the FFmpeg components compiled into this build. Same as `getBuildInfo().components`.
+
+**Returns:** `Record<string, boolean>`
+
+### `Media.extractAudio(input, output, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of an input the plugin can decode. |
+| `output` | `string` | Destination WAV path. |
+| `options` (optional) | [`Options`](api.html#options) | Progress and log callbacks. Default: `{}` |
+
+Writes the audio as 16-bit PCM WAV, using the `wav-pcm16` profile. The core import's `extractAudio` writes M4A instead.
+
+**Returns:** [`Session`](api.html#session)
+
+### `Media.getBuildInfo()`
+Reads the FFmpeg version, license, configuration and compiled components.
+
+**Returns:** [`BuildInfo`](api.html#buildinfo)
+
+### `Media.probe(path)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` | `string` | Local path or `file://` URI. |
+
+Reads the container format, duration and streams with FFmpeg. Same as `Media.probe(path, 'ffmpeg')` in the core.
+
+**Returns:** [`Promise<ProbeInfo>`](api.html#probeinfo)
+
+### `Media.setLogLevel(level)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `level` | `number` | FFmpeg log level, such as `16` for errors, `24` for warnings or `32` for information. |
+
+Sets the log level of plugin sessions. Pass `onLog` in the options of `Media.transform` to receive messages.
+
+**Returns:** `void`
+
+### `Media.thumbnail(input, output, timeMs, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input` | `string` | Local path of a video the plugin can decode. |
+| `output` | `string` | Destination PNG path. |
+| `timeMs` (optional) | `number` | Frame time in milliseconds, from 0 to 86,400,000. Default: `0` |
+| `options` (optional) | [`Options`](api.html#options) | Progress and log callbacks. Default: `{}` |
+
+Saves one video frame as a PNG, using the `png` profile with a `frameAt` edit. The core import's `thumbnail` writes JPEG instead.
+
+**Returns:** [`Session`](api.html#session)
+
+### `Media.transform(request, options)`
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `request` | [`Request`](api.html#request) | Input, output, a plugin [`Profile`](#profile) and edits. |
+| `options` (optional) | [`Options`](api.html#options) | Progress and log callbacks. Default: `{}` |
+
+Starts a plugin export. Throws when the request is invalid.
+
+**Returns:** [`Session`](api.html#session)
+
+## Types
+`BuildInfo`, `Edit`, `LibraryInfo`, `LogEvent`, `Options`, `ProbeInfo`, `ProgressEvent` and `Request` have the same shape as in the [core reference](api.html#types). Only `Profile` differs.
+
+### `Profile`
+Literal type: union. Acceptable values are: `'wav-pcm16'` | `'flac'` | `'png'` | `'bmp'` | `'avi-ffv1'`
+
+## Notices and licensing
+Generate the notices for your build from the app directory.
+```sh
+bash node_modules/react-native-media-forge-ffmpeg/ffmpeg-build/notices.sh > THIRD_PARTY_NOTICES.txt
+```
+Keep the sources, patches, configuration and notices for your build. See the [FFmpeg licensing overview](https://ffmpeg.org/legal.html) before distributing your app.
+
+## Learn more
+[Optional FFmpeg plugin guide](plugin.html): prerequisites, platform builds and how to confirm registration.

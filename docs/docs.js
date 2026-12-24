@@ -18,25 +18,26 @@ function results() {
   const query = field.value.toLowerCase().trim();
   const list = $("dialog section");
   list.replaceChildren();
-  for (const [key, title, group, content] of docsIndex) {
-    const chunks = content.split(/^## /m);
-    let match = (title + " " + group).toLowerCase().includes(query)
-      ? 0
-      : chunks.findIndex((c) => c.toLowerCase().includes(query));
-    if (match < 0) continue;
-    const section = match ? chunks[match].split("\n")[0] : "";
+  // Page titles first, then section and method headings, then body text.
+  const ranked = [[], [], []];
+  for (const [key, title, group, sections] of docsIndex) {
+    if ((title + " " + group).toLowerCase().includes(query)) {
+      ranked[0].push([key, title, group, sections[0]]);
+      continue;
+    }
+    const named = sections.filter(([heading]) =>
+      heading.toLowerCase().includes(query)
+    );
+    for (const section of named) ranked[1].push([key, title, group, section]);
+    const text = sections.find(([, , body]) =>
+      body.toLowerCase().includes(query)
+    );
+    if (!named.length && text) ranked[2].push([key, title, group, text]);
+  }
+  for (const [key, title, group, [heading, anchor]] of ranked.flat()) {
     const link = document.createElement("a");
-    link.href =
-      key +
-      ".html" +
-      (section
-        ? "#" +
-          section
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/-$/, "")
-        : "");
-    link.textContent = title + (section ? " · " + section : "");
+    link.href = key + ".html" + (anchor ? "#" + anchor : "");
+    link.textContent = title + (heading ? " · " + heading : "");
     const label = document.createElement("small");
     label.textContent = group;
     link.append(label);
@@ -72,9 +73,22 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Escape" && $("nav.open")) $("#menu").click();
 });
+function manager(pm) {
+  for (const tab of all(".managers button"))
+    tab.setAttribute("aria-selected", tab.dataset.pm === pm);
+  for (const pane of all(".pm pre")) pane.hidden = pane.dataset.pm !== pm;
+}
+for (const tab of all(".managers button"))
+  tab.onclick = () => {
+    manager(tab.dataset.pm);
+    localStorage.setItem("forge-pm", tab.dataset.pm);
+  };
+if ($(".managers")) manager(localStorage.getItem("forge-pm") || "npm");
 for (const button of all(".copy"))
   button.onclick = async () => {
-    const code = button.closest(".sample").querySelector("code");
+    const code = button
+      .closest(".sample")
+      .querySelector("pre:not([hidden]) code");
     try {
       await navigator.clipboard.writeText(code.textContent);
       button.textContent = "Copied!";
@@ -85,7 +99,7 @@ for (const button of all(".copy"))
     setTimeout(() => (button.textContent = "Copy"), 1800);
   };
 function highlight() {
-  const heads = all("h2");
+  const heads = all("main h2, main h3");
   const current =
     heads.filter((h) => h.getBoundingClientRect().top < 130).pop() || heads[0];
   for (const a of all(".toc a"))

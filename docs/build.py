@@ -7,6 +7,7 @@ from shutil import copyfile
 
 root = Path(__file__).resolve().parent
 version = json.loads((root.parent / 'package.json').read_text())['version']
+repo = 'https://github.com/divyansh0908/react-native-ffmpeg-classic'
 out = root.parent / 'dist' / 'docs'
 out.mkdir(parents=True, exist_ok=True)
 (out / '.nojekyll').touch()
@@ -19,32 +20,119 @@ for source in ('guide', 'reference'):
         header, body = part.split('\n', 1)
         pages.append((*header.split(' | '), body.strip(), source))
 
+# Pages that moved into the package references. Each old anchor maps to its new
+# one, and '' is where the old page itself now lives.
+moved = {
+    'helpers': {'': 'media-video-compress', 'compress': 'media-video-compress', 'trim': 'media-video-trim',
+                'crop': 'media-video-crop', 'rotate': 'media-video-rotate', 'resize': 'media-video-resize',
+                'merge': 'media-video-merge', 'shared-options': 'videooptions'},
+    'pipeline': {'': 'media-pipeline', 'branch-a-pipeline': 'pipeline-methods', 'methods': 'pipeline-methods',
+                 'execution-order': 'media-pipeline'},
+    'transform': {'': 'media-transform', 'request': 'request', 'profiles': 'profile',
+                  'shortcuts': 'media-extractaudio', 'edit-parameters': 'edit'},
+    'probe': {'': 'media-probe', 'probe': 'media-probe', 'capabilities': 'media-capabilities',
+              'diagnostics': 'media-getbuildinfo'},
+}
+
+TOKEN = re.compile(r'\[((?:`[^`]*`|[^\]`])+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*(.+?)\*\*')
+
+
 def inline(s):
-    s = re.sub(r'`([^`]+)`', r'<code>\1</code>', escape(s))
-    return re.sub(r'\[([^\]]+)\]\(([^)]+)\)', r'<a href="\2">\1</a>', s)
+    """Links, code spans and bold. Code spans are never parsed further."""
+    html, last = [], 0
+    for m in TOKEN.finditer(s):
+        html.append(escape(s[last:m.start()]))
+        if m[1] is not None:
+            html.append(f'<a href="{escape(m[2])}">{inline(m[1])}</a>')
+        elif m[3] is not None:
+            html.append(f'<code>{escape(m[3])}</code>')
+        else:
+            html.append(f'<strong>{inline(m[4])}</strong>')
+        last = m.end()
+    html.append(escape(s[last:]))
+    return ''.join(html)
+
+
+def slug(heading):
+    """Anchor for a heading. A signature such as `probe(path)` keeps only its name."""
+    name = heading.replace('`', '').split('(')[0]
+    return re.sub('[^a-z0-9]+', '-', name.lower()).strip('-')
+
 
 def block(code, lang):
     clean = escape(code, quote=False)
-    if lang == 'ts':
+    if lang in ('ts', 'tsx'):
         def paint(m):
             return f'<span class="s{m.lastindex}">{m[0]}</span>'
-        clean = re.sub(r"(//.*)|('[^']*')|(\b(?:function|const|let|return|import|from|async|await|if|new|throw|export|type|true|false|try|catch|for|of)\b)|(\b[\d_]+\b)|(\w+(?=\())", paint, clean)
-    label = 'TypeScript' if lang == 'ts' else 'Terminal'
+        clean = re.sub(r"(//.*)|('[^']*')|(\b(?:function|const|let|return|import|from|async|await|if|new|throw|export|default|type|true|false|try|catch|for|of|null)\b)|(\b[\d_]+\b)|(\w+(?=\())", paint, clean)
+    label = 'TypeScript' if lang in ('ts', 'tsx') else 'Terminal'
     return f'<div class="sample"><div><span>{label}</span><button class="copy">Copy</button></div><pre><code>{clean}</code></pre></div>'
 
+
+managers = {'npm': 'npm install --save-exact', 'yarn': 'yarn add --exact',
+            'pnpm': 'pnpm add --save-exact', 'bun': 'bun add --exact'}
+
+
+def install(packages):
+    """One terminal with a tab per package manager, like the Expo docs."""
+    tabs = ''.join(f'<button role="tab" data-pm="{pm}" aria-selected="{str(pm == "npm").lower()}">{pm}</button>' for pm in managers)
+    panes = ''.join(f'<pre data-pm="{pm}"{"" if pm == "npm" else " hidden"}><code>{escape(cmd)} {escape(packages)}</code></pre>' for pm, cmd in managers.items())
+    return (f'<div class="sample pm"><div><span>Terminal</span><span class="managers" role="tablist" aria-label="Package manager">{tabs}</span>'
+            f'<button class="copy">Copy</button></div>{panes}</div>')
+
+
+def package(spec):
+    """Package header: platform badges, source links and the recommended version."""
+    name, *badges = [v.strip() for v in spec.split('|')]
+    platforms = [p.strip() for p in badges.pop(0).split(',')]
+    pills = ''.join(f'<span class="badge {p.lower()}">{escape(p)}</span>' for p in platforms)
+    pills += ''.join(f'<span class="badge">{escape(b)}</span>' for b in badges)
+    return (f'<div class="package"><div class="badges">{pills}</div><div class="links">'
+            f'<a href="{repo}">GitHub ↗</a><a href="https://www.npmjs.com/package/{name}">npm ↗</a>'
+            f'<span>Recommended version: <code>{version}</code></span></div></div>')
+
+
+def cells(row):
+    return [c.strip().replace('\\|', '|') for c in re.split(r'(?<!\\)\|', row.strip())[1:-1]]
+
+
+def table(rows):
+    html = ''
+    for i, row in enumerate(r for r in rows if not re.fullmatch(r'\|(\s*:?-+:?\s*\|)+', r.strip())):
+        cell = 'th' if i == 0 else 'td'
+        values = [inline(v) for v in cells(row)]
+        if i and values:
+            values[0] = values[0].replace(' (optional)', ' <small>(optional)</small>')
+        html += '<tr>' + ''.join(f'<{cell}>{v}</{cell}>' for v in values) + '</tr>'
+    return '<div class="table"><table>' + html + '</table></div>'
+
+
 def article(body):
-    parts, toc = [], []
+    parts, toc, ids, sections = [], [], set(), [['', '', []]]
     lines = iter(body.splitlines())
     for line in lines:
         if not line:
             continue
-        if line.startswith('## '):
-            text = line[3:]
-            slug = re.sub('[^a-z0-9]+', '-', text.lower()).strip('-')
-            parts.append(f'<h2 id="{slug}"><a href="#{slug}">{text}</a></h2>')
-            toc.append(f'<a href="#{slug}">{text}</a>')
-        elif line.startswith('```'):
-            parts.append(block('\n'.join(iter(lambda: next(lines), '```')), line[3:]))
+        heading = re.match(r'(#{2,3}) (.+)', line)
+        if heading:
+            level, text = len(heading[1]), heading[2]
+            anchor = slug(text)
+            if anchor in ids:
+                raise ValueError('Duplicate heading anchor ' + anchor)
+            ids.add(anchor)
+            parts.append(f'<h{level} id="{anchor}"><a href="#{anchor}">{inline(text)}</a></h{level}>')
+            # Like Expo, the outline names a method without its parameters.
+            plain = text.replace('`', '')
+            label = f'`{plain.split("(")[0]}()`' if '(' in plain and text.startswith('`') else text
+            toc.append(f'<a href="#{anchor}"{" class=sub" if level == 3 else ""}>{inline(label)}</a>')
+            sections.append([text.replace('`', ''), anchor, []])
+            continue
+        if not line.startswith(('```', '!')):
+            sections[-1][2].append(line)
+        if line.startswith('```'):
+            code = '\n'.join(iter(lambda: next(lines), '```'))
+            sections[-1][2].append(code)
+            parts.append(install(' '.join(code.split())) if line[3:] == 'install' else block(code, line[3:]))
         elif line.startswith('|'):
             rows = [line]
             for row in lines:
@@ -52,13 +140,12 @@ def article(body):
                     if row: raise ValueError('Insert blank line before ' + row)
                     break
                 rows.append(row)
-            table = ''
-            for i, row in enumerate(rows):
-                cell = 'th' if i == 0 else 'td'
-                table += '<tr>' + ''.join(f'<{cell}>{inline(v.strip())}</{cell}>' for v in row.strip('|').split('|')) + '</tr>'
-            parts.append('<div class="table"><table>'+table+'</table></div>')
+            sections[-1][2].extend(rows[1:])
+            parts.append(table(rows))
         elif line.startswith('> '):
             parts.append('<aside>'+inline(line[2:])+'</aside>')
+        elif line.startswith('!package '):
+            parts.append(package(line[9:]))
         elif line == '!art':
             parts.append('<div class="scene"><img src="scene.svg" alt="Layered mountains at sunset in a video editing timeline"><div class="track"><b></b></div></div><div class="cards"><a href="installation.html">Install Media Forge <span>→</span></a><a href="api.html">Explore the API <span>→</span></a></div>')
         elif line == '!trim':
@@ -71,12 +158,13 @@ export function trimClip(input: string, output: string) {
 }""",'ts'))
         else:
             parts.append('<p>'+inline(line)+'</p>')
-    return ''.join(parts), ''.join(toc)
+    search = [[h, a, ' '.join(text)] for h, a, text in sections]
+    return ''.join(parts), ''.join(toc), ids, search
 
-index = []
+index, anchors = [], {}
 for i, (key, group, title, body, source) in enumerate(pages):
-    content, toc = article(body)
-    index.append([key, title, group, body])
+    content, toc, anchors[key], search = article(body)
+    index.append([key, title, group, search])
     nav = ''
     last = None
     for k, g, t, _, src in pages:
@@ -91,9 +179,11 @@ for i, (key, group, title, body, source) in enumerate(pages):
         k, _, t, *_ = pages[j]
         return f'<a href="{k}.html"><small>{label}</small>{t}</a>'
     learn, api = ('active','') if source == 'guide' else ('','active')
+    crumb = '<a href="index.html">Learn</a>' if source == 'guide' else '<a href="api.html">API Reference</a>'
+    description = re.sub(r'[`*]|\[([^\]]+)\]\([^)]+\)', r'\1', body.splitlines()[0])
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title} · React Native Media Forge</title><meta name="description" content="{escape(body.splitlines()[0])}">
+<title>{title} · React Native Media Forge</title><meta name="description" content="{escape(description)}">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css"><script defer src="search.js"></script><script defer src="docs.js"></script></head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -101,15 +191,30 @@ for i, (key, group, title, body, source) in enumerate(pages):
 <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">☰</button>
 <a class="brand" href="index.html"><img src="mark.svg" alt="">Media Forge</a><span class="tag">{version}</span>
 <button id="search" aria-label="Search docs"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
-<a class="github" href="https://github.com/divyansh0908/react-native-ffmpeg-classic" aria-label="GitHub repository">GitHub ↗</a>
+<a class="github" href="{repo}" aria-label="GitHub repository">GitHub ↗</a>
 <button id="theme" aria-label="Toggle dark mode">☾</button></div></header>
 <div class="layout"><nav id="nav"><div class="tabs"><a class="{learn}" href="index.html">Learn</a><a class="{api}" href="api.html">API Reference</a></div>{nav}
 <h3>Resources</h3><a href="https://www.npmjs.com/package/react-native-media-forge">Core on npm ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge-ffmpeg">Plugin on npm ↗</a></nav>
-<main id="content"><div class="crumb"><a href="index.html">Docs</a> <span>›</span> {group}</div><h1>{title}</h1>{content}
+<main id="content"><div class="crumb">{crumb} <span>›</span> {group}</div><h1>{title}</h1>{content}
 <footer>{link(i-1,'← Previous')}{link(i+1,'Next →')}</footer></main>
 <div class="toc"><h3>On this page</h3>{toc}</div></div>
 <dialog aria-label="Search documentation"><div><input placeholder="Search guides and methods" type="search" aria-label="Search query"><button id="close">Esc</button></div><section></section></dialog>
 </body></html>"""
     (out / f'{key}.html').write_text(html)
+
+# Keep published links to the old reference pages working.
+for old, targets in moved.items():
+    if old in anchors:
+        raise ValueError(f'{old}.html is both a page and a redirect')
+    missing = [a for a in targets.values() if a not in anchors['api']]
+    if missing:
+        raise ValueError(f'{old}.html redirects to missing anchors: {missing}')
+    default = 'api.html#' + targets['']
+    (out / f'{old}.html').write_text(f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Moved · React Native Media Forge</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="{default}"><meta http-equiv="refresh" content="0; url={default}">
+<script>const moved = {json.dumps(targets)}; location.replace('api.html#' + (moved[location.hash.slice(1)] || moved['']));</script></head>
+<body><p>This page moved to the <a href="{default}">react-native-media-forge API reference</a>.</p></body></html>""")
+
 (out / 'search.js').write_text('const docsIndex = '+json.dumps(index)+';')
-print('Built',len(pages),'documentation pages in',out)
+print('Built', len(pages), 'documentation pages and', len(moved), 'redirects in', out)
