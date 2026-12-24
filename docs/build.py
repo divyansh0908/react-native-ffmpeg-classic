@@ -1,4 +1,5 @@
 """Render self-contained GitHub Pages documentation with Python 3.9+."""
+import hashlib
 import json
 import re
 from html import escape
@@ -13,6 +14,10 @@ out.mkdir(parents=True, exist_ok=True)
 (out / '.nojekyll').touch()
 for asset in ('style.css', 'docs.js', 'scene.svg', 'mark.svg'):
     copyfile(root / asset, out / asset)
+# GitHub Pages lets browsers cache files for ten minutes. A stamp from the
+# sources makes every published change load matching scripts and styles.
+stamp = hashlib.sha256(b''.join((root / f).read_bytes() for f in (
+    'build.py', 'docs.js', 'style.css', 'guide.md', 'reference.md', '../package.json'))).hexdigest()[:10]
 
 pages = []
 for source in ('guide', 'reference'):
@@ -59,6 +64,12 @@ def slug(heading):
     return re.sub('[^a-z0-9]+', '-', name.lower()).strip('-')
 
 
+COPY = ('<button class="copy" aria-label="Copy code">'
+        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>'
+        '<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
+        '<span>Copy</span></button>')
+
+
 def block(code, lang):
     clean = escape(code, quote=False)
     if lang in ('ts', 'tsx'):
@@ -66,7 +77,7 @@ def block(code, lang):
             return f'<span class="s{m.lastindex}">{m[0]}</span>'
         clean = re.sub(r"(//.*)|('[^']*')|(\b(?:function|const|let|return|import|from|async|await|if|new|throw|export|default|type|true|false|try|catch|for|of|null)\b)|(\b[\d_]+\b)|(\w+(?=\())", paint, clean)
     label = 'TypeScript' if lang in ('ts', 'tsx') else 'Terminal'
-    return f'<div class="sample"><div><span>{label}</span><button class="copy">Copy</button></div><pre><code>{clean}</code></pre></div>'
+    return f'<div class="sample"><div><span>{label}</span>{COPY}</div><pre><code>{clean}</code></pre></div>'
 
 
 managers = {'npm': 'npm install --save-exact', 'yarn': 'yarn add --exact',
@@ -78,7 +89,7 @@ def install(packages):
     tabs = ''.join(f'<button role="tab" data-pm="{pm}" aria-selected="{str(pm == "npm").lower()}">{pm}</button>' for pm in managers)
     panes = ''.join(f'<pre data-pm="{pm}"{"" if pm == "npm" else " hidden"}><code>{escape(cmd)} {escape(packages)}</code></pre>' for pm, cmd in managers.items())
     return (f'<div class="sample pm"><div><span>Terminal</span><span class="managers" role="tablist" aria-label="Package manager">{tabs}</span>'
-            f'<button class="copy">Copy</button></div>{panes}</div>')
+            f'{COPY}</div>{panes}</div>')
 
 
 def package(spec):
@@ -184,7 +195,7 @@ for i, (key, group, title, body, source) in enumerate(pages):
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · React Native Media Forge</title><meta name="description" content="{escape(description)}">
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css"><script defer src="search.js"></script><script defer src="docs.js"></script></head>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v={stamp}"><script defer src="search.js?v={stamp}"></script><script defer src="docs.js?v={stamp}"></script></head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header><div class="bar">

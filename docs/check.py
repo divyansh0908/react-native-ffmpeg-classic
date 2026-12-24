@@ -71,7 +71,7 @@ def main():
                 continue
             if scheme:
                 continue
-            target = unquote(url) or name
+            target = unquote(urlparse(url).path) or name
             if not (site / target).is_file():
                 errors.append(f'{name}: missing file {link}')
             elif fragment and target.endswith('.html') and fragment not in parsed[target].ids:
