@@ -4,22 +4,36 @@ Edit local audio, images and lossless video in React Native through a C++ TurboM
 Build an ordered list of typed edits. The public API and TurboModule accept no FFmpeg
 commands, filter expressions or arbitrary codec options.
 
-**0.2.0-alpha.1 is an unpublished source-only preview.** The two 0.1.0 alphas
-depend on retired native downloads and cannot complete a clean native build.
-This preview compiles FFmpeg locally. It does not ship or fetch native binaries.
+This source-only plugin is optional. The native core handles H.264/AAC phone
+recordings. Use the plugin for WAV, FLAC, PNG, BMP and FFV1 edits.
+Installing it runs no build scripts. The explicit build command fetches the
+pinned FFmpeg source from GitHub and compiles it on your machine.
 
 ## Try the preview
 
-Build a local npm tarball in this checkout with `node scripts/ci/pack-npm.mjs`.
-Copy the resulting .tgz from dist to your app directory. Use React Native 0.87+
-with the New Architecture and a writable node_modules directory. Install Git,
-Python 3, make, a C compiler, pkg-config and NASM. The first build fetches the
-pinned FFmpeg source from GitHub. Use a path without spaces for native builds.
-
-From the app directory, install the tarball once and choose your target platform.
+Use React Native 0.87+ with the New Architecture. Install the plugin
+in your app directory. If you already installed the native alpha, keep it.
 
 ```sh
-npm install ./react-native-media-forge-ffmpeg-0.2.0-alpha.1.tgz
+npm install --save-exact react-native-media-forge@0.2.0-alpha.1
+npm install --save-exact react-native-media-forge-ffmpeg@alpha
+```
+
+Use a writable node_modules directory and a project path without spaces.
+Install Git, Python 3, make, a C compiler, pkg-config and NASM.
+The doctor command checks local prerequisites offline.
+
+### iOS
+
+Use a Mac with Xcode, CocoaPods and an iOS 15.1+ target.
+If needed, install the extra build tools with `brew install nasm pkgconf`.
+Build the plugin before installing pods.
+
+```sh
+npx media-forge-ffmpeg doctor ios
+npx media-forge-ffmpeg build ios
+(cd ios && bundle exec pod install)
+npx react-native run-ios
 ```
 
 ### Android
@@ -27,25 +41,29 @@ npm install ./react-native-media-forge-ffmpeg-0.2.0-alpha.1.tgz
 Set ANDROID_HOME and install NDK 28.2.13676358. Android API 24 is the minimum.
 
 ```sh
-bash node_modules/react-native-media-forge-ffmpeg/ffmpeg-build/build-android.sh
+npx media-forge-ffmpeg doctor android
+npx media-forge-ffmpeg build android
 npx react-native run-android
 ```
 
-### iOS
-
-Use a Mac with Xcode, CocoaPods and an iOS 15.1+ target.
-Run the native build before installing pods.
-
-```sh
-bash node_modules/react-native-media-forge-ffmpeg/ffmpeg-build/local-ios.sh
-(cd ios && bundle exec pod install)
-npx react-native run-ios
-```
+By default the Android build covers all four ABIs. For a targeted build,
+pass the same ABIs you enable in Gradle, for example
+`npx media-forge-ffmpeg build android arm64-v8a x86_64`.
 
 Repeat the native build after reinstalling the package. The generated libraries
 stay in the package's local prebuilt directory. To reuse your own matching build,
 set RNFF_PREBUILT_DIR to a directory containing android/ or ios/ and the build
 markers from these scripts. Expo Go cannot load this native module.
+
+## Check the combined app
+
+After rebuilding, check the native module from the core package.
+
+```ts
+import Media from 'react-native-media-forge';
+
+console.log(Media.isFFmpegAvailable()); // true when linked
+```
 
 ## Trim and convert audio
 

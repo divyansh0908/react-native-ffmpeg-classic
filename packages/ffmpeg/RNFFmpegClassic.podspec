@@ -16,7 +16,7 @@ base = ENV["RNFF_PREBUILT_DIR"].to_s
 source = base.empty? ? dir : File.expand_path("ios", base)
 unless File.file?(File.join(source, ".restricted-v1")) &&
        %w[avutil avcodec avfilter avformat swresample swscale fftools].all? { |lib| File.directory?(File.join(source, "lib#{lib}.xcframework")) }
-  raise "Run bash node_modules/react-native-media-forge-ffmpeg/ffmpeg-build/local-ios.sh before pod install"
+  raise "Run npx media-forge-ffmpeg build ios before pod install"
 end
 unless File.expand_path(dir) == source
   FileUtils.mkdir_p(File.dirname(dir))

@@ -48,7 +48,7 @@ function pack(workspace) {
     const paths = info.files.map((f) => f.path).sort();
     for (const file of paths) {
       if (
-        !/^(LICENSE|README\.md|package\.json|react-native\.config\.js|[\w-]+\.podspec|android\/build\.gradle|android\/src\/main\/AndroidManifest\.xml|android\/CMakeLists\.txt|(android|src|cpp|ios|scripts|ffmpeg-build)\/[\w./-]+\.(ts|h|hpp|cpp|kt|java|swift|m|mm|py|mk|env|flags|sh|cmake))$/.test(
+        !/^(LICENSE|scripts\/cli\.js|README\.md|package\.json|react-native\.config\.js|[\w-]+\.podspec|android\/build\.gradle|android\/src\/main\/AndroidManifest\.xml|android\/CMakeLists\.txt|(android|src|cpp|ios|scripts|ffmpeg-build)\/[\w./-]+\.(ts|h|hpp|cpp|kt|java|swift|m|mm|py|mk|env|flags|sh|cmake))$/.test(
           file
         )
       )

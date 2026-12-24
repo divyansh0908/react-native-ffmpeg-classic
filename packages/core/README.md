@@ -3,12 +3,12 @@
 Native media operations for React Native 0.87+ with the New Architecture.
 The core uses AndroidX Media3 Transformer, MediaExtractor, MediaMuxer and MediaMetadataRetriever
 and Apple AVFoundation. It works without the FFmpeg package or a source build
-of FFmpeg. This preview is unpublished.
+of FFmpeg. This is an alpha preview for testing.
 
-Install the local core tarball from your app and rebuild the native app.
+Install the core package in your app and rebuild the native app.
 
 ```sh
-npm install ./react-native-media-forge-0.2.0-alpha.1.tgz
+npm install --save-exact react-native-media-forge@alpha
 # On iOS with a Bundler project
 (cd ios && bundle exec pod install)
 ```
@@ -90,7 +90,7 @@ source can grow. HEVC conversion is outside this preview.
 
 ## Optional processing
 
-Install the matching react-native-media-forge-ffmpeg tarball, follow its local
+Install `react-native-media-forge-ffmpeg@alpha`, follow its local
 build instructions and rebuild the app. Media.isFFmpegAvailable() checks native
 registration. The profiles wav-pcm16, flac, png, bmp and avi-ffv1 route to that
 engine. Use Media.probe(path, 'ffmpeg') for its metadata reader. Each session

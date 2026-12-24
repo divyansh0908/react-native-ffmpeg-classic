@@ -11,6 +11,7 @@
     "url": "git+https://github.com/divyansh0908/react-native-ffmpeg-classic.git",
     "directory": "packages/ffmpeg"
   },
+  "bin": {"media-forge-ffmpeg": "scripts/cli.js"},
   "main": "src/index.ts",
   "react-native": "src/index.ts",
   "source": "src/index.ts",
@@ -25,6 +26,7 @@
     "RNFFmpegClassic.podspec",
     "react-native.config.js",
     "scripts/env.sh",
+    "scripts/cli.js",
     "ffmpeg-build/versions.env",
     "ffmpeg-build/notices.sh",
     "ffmpeg-build/variants/restricted.flags",

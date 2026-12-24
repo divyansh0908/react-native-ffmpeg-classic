@@ -58,6 +58,23 @@ export function verifyConsumers({ requireCli = true } = {}) {
       );
       const require = createRequire(manifest);
       assert.equal(existsSync(join(modules, engine)), names.includes(engine));
+      const builder = join(modules, ".bin", "media-forge-ffmpeg");
+      assert.equal(existsSync(builder), names.includes(engine));
+      if (names.includes(engine)) {
+        assert.match(
+          execFileSync(builder, ["--help"], { cwd, encoding: "utf8" }),
+          /doctor\|build/
+        );
+        assert.throws(
+          () =>
+            execFileSync(builder, ["build", "android", "unknown"], {
+              cwd,
+              stdio: "pipe",
+            }),
+          { status: 2 }
+        );
+        assert(!existsSync(join(modules, engine, "prebuilt")));
+      }
       for (const name of names) {
         const dir = join(modules, name);
         const pkg = read(join(dir, "package.json"));
