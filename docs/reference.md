@@ -463,7 +463,7 @@ npx media-forge-ffmpeg build ios
 (cd ios && bundle exec pod install)
 npx react-native run-ios
 ```
-On Linux or macOS, set `ANDROID_HOME` to your SDK directory and install NDK `28.2.13676358`.
+On Linux or macOS, set `ANDROID_HOME` to your SDK directory and install NDK `28.2.13676358`. The plugin builds FFmpeg with this NDK. Your app keeps the NDK its React Native version asks for, such as `27.1.12297006` for React Native 0.87, so you may need both. Gradle usually installs the app's NDK by itself.
 ```sh
 npx media-forge-ffmpeg doctor android
 npx media-forge-ffmpeg build android
@@ -477,6 +477,15 @@ npx react-native run-android
 | `media-forge-ffmpeg build android [abis]` | Builds for the listed ABIs: `arm64-v8a`, `armeabi-v7a`, `x86_64` or `x86`. Default: all four |
 
 Configure Gradle for the same ABIs you build. Repeat the build after a clean dependency install. See the [plugin guide](plugin.html) for the full walkthrough.
+
+Set these environment variables before `build` to change where it works or what it uses.
+
+| Variable | Description |
+| --- | --- |
+| `RNFF_WORK_DIR` | Directory for the FFmpeg source and build files. Default: inside the package. Set a path outside node_modules to reuse the download after a reinstall. |
+| `RNFF_PREBUILT_DIR` | Directory with `android/` or `ios/` from an earlier build by these scripts. The app uses it instead of the package's own prebuilt directory. |
+| `RNFF_FFMPEG_SOURCE` | Absolute path to your own compatible FFmpeg source tree. It skips the pin check. The component checks still run. |
+| `JOBS` | Number of parallel compile jobs. Default: the number of CPU cores |
 
 ## Usage
 Once the plugin is linked, the core import routes plugin profiles to it. This converts a PCM WAV recording to FLAC.

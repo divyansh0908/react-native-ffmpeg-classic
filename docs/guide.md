@@ -61,6 +61,15 @@ console.log(Media.isFFmpegAvailable());
 ```
 Expect `mp4`, `m4a` and `jpeg` in the native list. An empty FFmpeg list and `false` are normal for a core-only install.
 
+## Tested setups
+| Setup | Tested |
+| Android emulators | Android 15 and 17 with 16 KB memory pages, core only and with the plugin |
+| Reliability on Android 15 | Four jobs at once, repeated cancellation, expected failures and an export that continues in the background |
+| A new React Native 0.87.0 app | Core only, with the plugin for all four Android ABIs, and core only again after removing it. With 0.2.0-alpha.1 the plugin step needs the [workaround](troubleshooting.html#app-crashes-after-adding-the-plugin). |
+| iOS simulator | Core only and with the plugin, Xcode 26 on macOS 26 |
+
+Physical phones and the plugin's iOS build command on your own Mac have not been tested yet. The [changelog](https://github.com/divyansh0908/react-native-ffmpeg-classic/blob/codex/media-forge-native-alpha/CHANGELOG.md) lists every test with its result.
+
 # first | Getting started | Your first export
 Turn a phone recording into a short, muted MP4. Use a local H.264 file at least five seconds long, with optional AAC audio.
 
@@ -328,13 +337,15 @@ npx react-native run-ios
 Build the frameworks before installing pods. The doctor command checks local tools without fetching FFmpeg.
 
 ## Build for Android
-Use Linux or macOS. Set `ANDROID_HOME` to your SDK directory and install NDK `28.2.13676358`.
+Use Linux or macOS. Set `ANDROID_HOME` to your SDK directory and install NDK `28.2.13676358`. The plugin builds FFmpeg with this NDK. Your app keeps the NDK its React Native version asks for, such as `27.1.12297006` for React Native 0.87, so you may need both. Gradle usually installs the app's NDK by itself.
 ```sh
 npx media-forge-ffmpeg doctor android
 npx media-forge-ffmpeg build android
 npx react-native run-android
 ```
 The default covers arm64-v8a, armeabi-v7a, x86_64 and x86. To build only selected ABIs, append their names after android and configure Gradle for the same ABIs.
+
+> With 0.2.0-alpha.1, if you built the app before adding the plugin, run `rm -rf android/app/.cxx` before `run-android`. Otherwise the APK can ship without the FFmpeg libraries and crash at startup. See [App crashes after adding the plugin](troubleshooting.html#app-crashes-after-adding-the-plugin).
 
 ## Confirm registration
 ```ts
@@ -392,6 +403,8 @@ Subscriptions are removed when the promise resolves or rejects, and if starting 
 | Other return code | Report a failed export. |
 | Throw or rejected promise | Handle validation, storage or native errors in a try/catch. |
 
+The two engines report errors differently. The native core rejects the promise when an input is missing, unreadable or unsupported, or when the destination already exists. The FFmpeg plugin resolves with a negative FFmpeg error code when FFmpeg itself fails, such as `-1094995529` for corrupt input. Check `returnCode` and catch errors for every job.
+
 `cancel()` requests cancellation by session ID. Wait for the result to determine how the job finished. A job can complete before the request takes effect.
 
 ## Progress fields
@@ -409,6 +422,14 @@ npx react-native config
 
 ## FFmpeg is unavailable
 A false result from `Media.isFFmpegAvailable()` is expected without the plugin. If installed, check the [plugin build](plugin.html) for the target platform. Run it again after npm ci. Match Android ABIs with Gradle, or run pod install after generating iOS frameworks.
+
+## App crashes after adding the plugin
+On Android with 0.2.0-alpha.1, adding the plugin to an app you have already built can produce an APK without the FFmpeg libraries. The app closes as soon as it starts, and logcat shows `couldn't find DSO to load: libswresample_rnff.so` or another `_rnff` library. Delete the app's native build cache and rebuild.
+```sh
+rm -rf android/app/.cxx
+npx react-native run-android
+```
+To check an APK, run `unzip -l app-release.apk | grep _rnff` and expect seven libraries for each ABI you build. The next alpha fixes this, so the extra step is only needed with 0.2.0-alpha.1.
 
 ## Unsupported recording
 Inspect the file with [`Media.probe`](api.html#media-probe). A .mp4 extension alone does not guarantee H.264. For HEVC, record or export an H.264 copy before processing. For audio edits in the plugin, supply PCM WAV or FLAC.
