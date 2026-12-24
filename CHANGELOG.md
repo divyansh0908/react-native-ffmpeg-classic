@@ -6,6 +6,21 @@ Each release lists the environments it was tested in.
 
 ## Unreleased
 
+### Added
+
+- `scripts/ci/consumer-app.sh` creates a clean React Native app, installs
+  the published packages (or the local tarballs) and builds it core only,
+  with the plugin, and core only again after removing the plugin. It checks
+  each APK's libraries and 16 KB alignment and can launch each build on a
+  connected device.
+
+### Fixed
+
+- The plugin's `notices.sh` output names the plugin version, the FFmpeg tag
+  and commit, the fftools changes, the shared configure flags and the media
+  components, and suggests a credit line. Before, it held only the license
+  texts.
+
 ### Documentation
 
 - The root README and migration guide install both packages from npm and
