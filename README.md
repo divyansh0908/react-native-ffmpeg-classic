@@ -2,16 +2,27 @@
 
 Native media operations for React Native 0.87+ with the New Architecture.
 The core uses AndroidX Media3 Transformer, MediaExtractor, MediaMuxer and MediaMetadataRetriever
-and Apple AVFoundation. It works without the FFmpeg package or a source build
-of FFmpeg. This preview is unpublished.
+and Apple AVFoundation. It works without the FFmpeg plugin or a source build
+of FFmpeg. Both packages are alpha releases for testing.
 
-Install the local core tarball from your app and rebuild the native app.
+- [Documentation](https://divyansh0908.github.io/react-native-ffmpeg-classic/)
+- [react-native-media-forge](https://www.npmjs.com/package/react-native-media-forge) on npm, the native core
+- [react-native-media-forge-ffmpeg](https://www.npmjs.com/package/react-native-media-forge-ffmpeg) on npm, the optional FFmpeg plugin
+
+## Install
+
+Install the core from npm in your app directory and rebuild the native app.
 
 ```sh
-npm install ./react-native-media-forge-0.2.0-alpha.1.tgz
+npm install --save-exact react-native-media-forge@alpha
 # On iOS with a Bundler project
 (cd ios && bundle exec pod install)
 ```
+
+Without Bundler, run `pod install` inside the ios directory. The
+[installation guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/installation.html)
+lists the minimum platform versions. Expo Go cannot load this module. Use a
+native build or an Expo development build.
 
 ## Example
 
@@ -86,17 +97,37 @@ audio presence, or mute to join clips with and without sound. Video presets
 target 1 Mbps (small), 3 Mbps (balanced, default) or 6 Mbps (high). Explicit
 bitrate is in bits per second, from 100000 to 100000000. Choose a bitrate or
 a preset. Output size depends on source, device and encoder. A low-bitrate
-source can grow. HEVC conversion is outside this preview.
+source can grow. HEVC conversion is outside this alpha.
 
-## Optional processing
+## Optional FFmpeg plugin
 
-Install the matching react-native-media-forge-ffmpeg tarball, follow its local
-build instructions and rebuild the app. Media.isFFmpegAvailable() checks native
-registration. The profiles wav-pcm16, flac, png, bmp and avi-ffv1 route to that
-engine. Use Media.probe(path, 'ffmpeg') for its metadata reader. Each session
-uses a single engine. Raw FFmpeg commands are outside the public API.
+The plugin adds the wav-pcm16, flac, png, bmp and avi-ffv1 profiles. It ships
+source and build scripts but no native binaries. Its build command fetches
+the pinned FFmpeg source and compiles it on your machine. Install Git,
+Python 3, make, a C compiler, pkg-config and NASM first.
 
-## Workspace
+```sh
+npm install --save-exact react-native-media-forge-ffmpeg@alpha
+npx media-forge-ffmpeg doctor ios
+npx media-forge-ffmpeg build ios
+(cd ios && bundle exec pod install)
+```
+
+For Android, set ANDROID_HOME, install the NDK named in the
+[plugin guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html)
+and run `npx media-forge-ffmpeg build android` before rebuilding. Repeat the
+build after a clean dependency install. Media.isFFmpegAvailable() checks native
+registration. Use Media.probe(path, 'ffmpeg') for its metadata reader. Each
+session uses a single engine. Raw FFmpeg commands are outside the public API.
+See the [plugin README](packages/ffmpeg/README.md) for build and license details.
+
+## Migrating from react-native-ffmpeg-classic
+
+The 0.1.0 alphas of react-native-ffmpeg-classic depend on retired download
+URLs and cannot complete a clean native build. See
+[SOURCE_ONLY_MIGRATION.md](SOURCE_ONLY_MIGRATION.md) to move to Media Forge.
+
+## Contributing
 
 Use Node 24 and npm 11. The example has its own React Native dependency tree.
 
@@ -110,8 +141,9 @@ npm test -- --runInBand
 npm run android
 ```
 
-Turborepo runs the workspace tasks. The pack task writes two source-only
-tarballs to dist. No publication is performed. The example defaults to core only.
+Turborepo runs the workspace tasks. The pack task writes both source-only
+packages to dist and checks that they install in a clean consumer. It does
+not publish anything. The example defaults to core only.
 For combined testing, compile the desired target with
 `bash packages/ffmpeg/ffmpeg-build/build-android.sh` or
 `bash packages/ffmpeg/ffmpeg-build/local-ios.sh` from the repository root.
@@ -120,6 +152,11 @@ Unset it to return to core only and rerun pod install on iOS.
 
 The example tests H.264/AAC passthrough and JPEG generation using a synthetic
 two-second fixture. Combined mode adds a WAV to FLAC conversion.
-See [optional engine](packages/ffmpeg/README.md) for build and license details.
-The historical 0.1.0 alphas of react-native-ffmpeg-classic depend on retired
-download URLs and cannot complete a clean native build.
+Edit the documentation in [docs](docs/README.md) and build it with
+`python3 docs/build.py`.
+
+## License
+
+The React Native packages use the MIT license. The optional plugin builds
+FFmpeg under LGPL 2.1 or later. Review the plugin's notices before you
+distribute an app that includes it.
