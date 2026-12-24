@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Media.transform · React Native Media Forge</title><meta name="description" content="`Media.transform(request, options?)` starts a session. The output profile chooses the backend, independently of the filename.">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css"><script defer src="search.js"></script><script defer src="docs.js"></script></head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header><div class="bar">
+<button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">☰</button>
+<a class="brand" href="index.html"><img src="mark.svg" alt="">Media Forge</a><span class="tag">0.2.0-alpha.1</span>
+<button id="search" aria-label="Search docs"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
+<a class="github" href="https://github.com/divyansh0908/react-native-ffmpeg-classic" aria-label="GitHub repository">GitHub ↗</a>
+<button id="theme" aria-label="Toggle dark mode">☾</button></div></header>
+<div class="layout"><nav id="nav"><div class="tabs"><a class="" href="index.html">Learn</a><a class="active" href="api.html">API Reference</a></div><h3>Guides</h3><a href="sessions.html">Progress and cancellation</a><a href="troubleshooting.html">Troubleshooting</a><h3>API overview</h3><a href="api.html">Media</a><h3>Native video</h3><a href="helpers.html">Media.video</a><a href="pipeline.html">Media.pipeline</a><h3>Transforms</h3><a href="transform.html" aria-current="page">Media.transform</a><a href="probe.html">Metadata and capabilities</a>
+<h3>Resources</h3><a href="https://www.npmjs.com/package/react-native-media-forge">Core on npm ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge-ffmpeg">Plugin on npm ↗</a></nav>
+<main id="content"><div class="crumb"><a href="index.html">Docs</a> <span>›</span> Transforms</div><h1>Media.transform</h1><p><code>Media.transform(request, options?)</code> starts a session. The output profile chooses the backend, independently of the filename.</p><h2 id="request"><a href="#request">Request</a></h2><div class="sample"><div><span>TypeScript</span><button class="copy">Copy</button></div><pre><code><span class="s3">const</span> task = Media.<span class="s5">transform</span>({
+  input,
+  output,
+  profile: <span class="s2">'mp4'</span>,
+  edits: [
+    { <span class="s3">type</span>: <span class="s2">'trim'</span>, startMs: <span class="s4">500</span>, endMs: <span class="s4">2500</span> },
+    { <span class="s3">type</span>: <span class="s2">'mute'</span> },
+  ],
+}, { onProgress: event =&gt; console.<span class="s5">log</span>(event.outTimeUs) });
+<span class="s3">const</span> result = <span class="s3">await</span> task.result;</code></pre></div><p>The request accepts only <code>input</code>, <code>output</code>, <code>profile</code> and an optional list of up to 32 edits. The optional second argument accepts onProgress and plugin-only onLog. Native profiles reject duplicate edit types.</p><h2 id="profiles"><a href="#profiles">Profiles</a></h2><div class="table"><table><tr><th>Profile</th><th>Supported edits</th></tr><tr><td>mp4</td><td>H.264 passthrough with trim and mute.</td></tr><tr><td>m4a</td><td>AAC passthrough with trim.</td></tr><tr><td>jpeg</td><td>frameAt for a video frame.</td></tr><tr><td>wav-pcm16, flac</td><td>Plugin audio edits.</td></tr><tr><td>png, bmp</td><td>Plugin image edits and frameAt.</td></tr><tr><td>avi-ffv1</td><td>Plugin audio and image edits except frameAt, plus fps and mute.</td></tr></table></div><h2 id="shortcuts"><a href="#shortcuts">Shortcuts</a></h2><div class="sample"><div><span>TypeScript</span><button class="copy">Copy</button></div><pre><code>Media.<span class="s5">extractAudio</span>(input, audioPath)
+Media.<span class="s5">thumbnail</span>(input, jpegPath, <span class="s4">1500</span>)</code></pre></div><p>Both accept an optional final options object. Thumbnail defaults to zero milliseconds. With the core import these produce M4A and JPEG. The standalone plugin import has different defaults for these shortcuts, WAV and PNG.</p><h2 id="edit-parameters"><a href="#edit-parameters">Edit parameters</a></h2><p>All edits have a type. Parameter values are integers except speed. See the <a href="audio.html">audio and image recipes</a>.</p><div class="table"><table><tr><th>Type</th><th>Additional fields</th></tr><tr><td>trim</td><td>startMs ≥ 0, endMs greater than start and ≤ 86,400,000</td></tr><tr><td>volume</td><td>gainDb from −96 to 24</td></tr><tr><td>resample</td><td>sampleRateHz from 8,000 to 192,000</td></tr><tr><td>channels</td><td>count of 1 or 2</td></tr><tr><td>fadeIn, fadeOut</td><td>durationMs from 1 to 86,400,000</td></tr><tr><td>speed</td><td>factor from 0.5 to 2</td></tr><tr><td>resize</td><td>width and height from 1 to 8192</td></tr><tr><td>crop</td><td>Same dimensions, plus x and y from 0 to 65,535</td></tr><tr><td>rotate</td><td>degrees of 90, 180 or 270</td></tr><tr><td>frameAt</td><td>timeMs from 0 to 86,400,000</td></tr><tr><td>fps</td><td>rate from 1 to 120</td></tr><tr><td>flipHorizontal, flipVertical, grayscale, mute</td><td>No additional fields</td></tr></table></div>
+<footer><a href="pipeline.html"><small>← Previous</small>Media.pipeline</a><a href="probe.html"><small>Next →</small>Metadata and capabilities</a></footer></main>
+<div class="toc"><h3>On this page</h3><a href="#request">Request</a><a href="#profiles">Profiles</a><a href="#shortcuts">Shortcuts</a><a href="#edit-parameters">Edit parameters</a></div></div>
+<dialog aria-label="Search documentation"><div><input placeholder="Search guides and methods" type="search" aria-label="Search query"><button id="close">Esc</button></div><section></section></dialog>
+</body></html>
