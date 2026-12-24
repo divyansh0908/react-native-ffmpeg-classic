@@ -32,6 +32,10 @@ Each release lists the environments it was tested in.
 
 - The root README and migration guide install both packages from npm and
   link the documentation site and npm pages.
+- Both packages' npm descriptions and homepages point to the documentation
+  site, and they gain keywords and an issues link. The READMEs now open with
+  requirements, a quick start and a table of tasks linked to the guides. The
+  root README adds a repository layout and a table of development commands.
 - `npm run docs` builds the site and checks its links, assets, anchors and
   version. A Docs workflow runs the check when docs change.
 - The core package README published in 0.2.0-alpha.1 still tells readers to

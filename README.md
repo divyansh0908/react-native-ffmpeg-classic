@@ -1,163 +1,145 @@
 # React Native Media Forge
 
-Native media operations for React Native 0.87+ with the New Architecture.
-The core uses AndroidX Media3 Transformer, MediaExtractor, MediaMuxer and MediaMetadataRetriever
-and Apple AVFoundation. It works without the FFmpeg plugin or a source build
-of FFmpeg. Both packages are alpha releases for testing.
+Video, audio and image editing for React Native 0.87+ with the New
+Architecture. The native core trims, crops, rotates, resizes, compresses and
+merges phone recordings with AndroidX Media3 and AVFoundation. An optional
+plugin adds FFmpeg for WAV, FLAC, PNG, BMP and lossless AVI, and you build it
+from source on your machine.
 
-- [Documentation](https://divyansh0908.github.io/react-native-ffmpeg-classic/)
-- [react-native-media-forge](https://www.npmjs.com/package/react-native-media-forge) on npm, the native core
-- [react-native-media-forge-ffmpeg](https://www.npmjs.com/package/react-native-media-forge-ffmpeg) on npm, the optional FFmpeg plugin
+**[Documentation](https://divyansh0908.github.io/react-native-ffmpeg-classic/)** ·
+[Installation](https://divyansh0908.github.io/react-native-ffmpeg-classic/installation.html) ·
+[API reference](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html) ·
+[Troubleshooting](https://divyansh0908.github.io/react-native-ffmpeg-classic/troubleshooting.html) ·
+[Changelog](CHANGELOG.md)
 
-## Install
+> **Alpha.** Both packages are 0.2.0 alphas for testing, and the API can
+> change before 1.0.
 
-Install the core from npm in your app directory and rebuild the native app.
+## Packages
+
+| Package | What it does | Native code |
+| --- | --- | --- |
+| [react-native-media-forge](https://www.npmjs.com/package/react-native-media-forge) · [README](packages/core/README.md) | H.264/AAC video editing, compression, merging, M4A audio, JPEG thumbnails and metadata | Java with Media3 on Android, Objective-C++ with AVFoundation on iOS |
+| [react-native-media-forge-ffmpeg](https://www.npmjs.com/package/react-native-media-forge-ffmpeg) · [README](packages/ffmpeg/README.md) | Optional WAV, FLAC, PNG, BMP and FFV1 edits | A C++ TurboModule over FFmpeg n9.1 (LGPL), built locally |
+
+Most apps need only the core. Add the plugin when you work with formats
+other than H.264/AAC video.
+
+## Quick start
 
 ```sh
 npm install --save-exact react-native-media-forge@alpha
-# On iOS with a Bundler project
 (cd ios && bundle exec pod install)
+npx react-native run-ios        # or run-android
 ```
-
-Without Bundler, run `pod install` inside the ios directory. The
-[installation guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/installation.html)
-lists the minimum platform versions. Expo Go cannot load this module. Use a
-native build or an Expo development build.
-
-## Example
 
 ```ts
 import Media from 'react-native-media-forge';
 
-async function cut(input: string, output: string) {
-  const session = Media.transform({
-    input, output, profile: 'mp4',
-    edits: [{type: 'trim', startMs: 0, endMs: 5000}, {type: 'mute'}],
-  }, {onProgress: e => console.log(e.outTimeUs)});
-  // Connect session.cancel() to a cancel button.
-  const result = await session.result;
-  if (result.cancelled) return;
-  if (result.returnCode !== 0) throw Error('Export failed');
-  return Media.probe(output);
-}
+const session = Media.pipeline(input)
+  .trim(0, 5000)
+  .compress({ preset: 'small' })
+  .export(output, { onProgress: e => console.log(e.outTimeUs) });
+
+const { returnCode, cancelled } = await session.result; // 0 = done, 255 = cancelled
 ```
 
-Supply absolute local paths or file:// URIs in app-owned storage. Choose a new
-output path and wait for the result before opening it. Invalid options can
-throw immediately. File errors may reject the promise. Code 255 means cancelled.
+`input` and `output` are local paths in your app's storage, and `output`
+must be a new file. [Your first export](https://divyansh0908.github.io/react-native-ffmpeg-classic/first.html)
+walks through a complete screen, and the
+[core README](packages/core/README.md) lists every operation.
 
-| Profile | Input and behaviour |
+To add the FFmpeg plugin, see its [README](packages/ffmpeg/README.md) or the
+[plugin guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html).
+
+## Documentation
+
+| Read | To |
 | --- | --- |
-| mp4 | Copy H.264 video with optional AAC audio. Supports trim and mute. |
-| m4a | Copy AAC audio with optional trim. Also available via Media.extractAudio(input, output). |
-| jpeg | Decode a video frame via Media.thumbnail(input, output, timeMs). |
-
-The MP4 and M4A profiles in `transform` use passthrough. Cuts may fall on
-keyframes. Use the video API below to encode edited frames.
-
-## Video editing
-
-For a local H.264 MP4 recording with optional AAC audio, combine edits in a
-single export. The destination must be new. Times are milliseconds.
-
-```ts
-import Media from 'react-native-media-forge';
-
-async function edit(input: string, output: string) {
-  const session = Media.pipeline(input)
-    .trim(0, 5000)
-    .crop({ x: 0, y: 0, width: 640, height: 480 })
-    .rotate(90)
-    .resize(360, 480)
-    .compress({ preset: 'small' })
-    .export(output, { onProgress: e => console.log(e.outTimeUs) });
-  const result = await session.result;
-  if (result.cancelled) return;
-  if (result.returnCode) throw Error('Export failed');
-  return Media.probe(output);
-}
-```
-
-Edits always run in trim, crop, clockwise rotation, resize order. Crop uses
-display pixels and must fit within the source. Resize stretches the frame to
-the requested size. Use dimensions supported by the device encoder.
-
-| Single operation | Example |
-| --- | --- |
-| Compression | `Media.video.compress(input, output, { bitrate: 2000000 })` |
-| Trim | `Media.video.trim(input, output, 1000, 4000)` |
-| Crop | `Media.video.crop(input, output, { x: 0, y: 0, width: 320, height: 240 })` |
-| Rotate | `Media.video.rotate(input, output, 90)` |
-| Resize | `Media.video.resize(input, output, 640, 360)` |
-| Merge | `Media.video.merge([first, second], output, { mute: true })` |
-
-Each helper returns a session. Pass `mute` or `onProgress` in the final options
-object. Merge accepts up to 16 clips. Use clips with matching dimensions and
-audio presence, or mute to join clips with and without sound. Video presets
-target 1 Mbps (small), 3 Mbps (balanced, default) or 6 Mbps (high). Explicit
-bitrate is in bits per second, from 100000 to 100000000. Choose a bitrate or
-a preset. Output size depends on source, device and encoder. A low-bitrate
-source can grow. HEVC conversion is outside this alpha.
-
-## Optional FFmpeg plugin
-
-The plugin adds the wav-pcm16, flac, png, bmp and avi-ffv1 profiles. It ships
-source and build scripts but no native binaries. Its build command fetches
-the pinned FFmpeg source and compiles it on your machine. Install Git,
-Python 3, make, a C compiler, pkg-config and NASM first.
-
-```sh
-npm install --save-exact react-native-media-forge-ffmpeg@alpha
-npx media-forge-ffmpeg doctor ios
-npx media-forge-ffmpeg build ios
-(cd ios && bundle exec pod install)
-```
-
-For Android, set ANDROID_HOME, install the NDK named in the
-[plugin guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html)
-and run `npx media-forge-ffmpeg build android` before rebuilding. Repeat the
-build after a clean dependency install. Media.isFFmpegAvailable() checks native
-registration. Use Media.probe(path, 'ffmpeg') for its metadata reader. Each
-session uses a single engine. Raw FFmpeg commands are outside the public API.
-See the [plugin README](packages/ffmpeg/README.md) for build and license details.
+| [Installation](https://divyansh0908.github.io/react-native-ffmpeg-classic/installation.html) | Check requirements, install and confirm the module is linked |
+| [Edit and compress video](https://divyansh0908.github.io/react-native-ffmpeg-classic/video.html) | Combine edits, pick a bitrate and join clips |
+| [Audio and thumbnails](https://divyansh0908.github.io/react-native-ffmpeg-classic/audio.html) | Save a soundtrack or a frame, and process audio and images with the plugin |
+| [Progress and cancellation](https://divyansh0908.github.io/react-native-ffmpeg-classic/sessions.html) | Track a job, cancel it and read the result |
+| [Optional FFmpeg plugin](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html) | Build FFmpeg for iOS and Android |
+| [Licenses and limitations](https://divyansh0908.github.io/react-native-ffmpeg-classic/licensing.html) | Know what to include when you ship, in plain language |
+| [Troubleshooting](https://divyansh0908.github.io/react-native-ffmpeg-classic/troubleshooting.html) | Fix a missing module, an unsupported recording or a bad path |
 
 ## Migrating from react-native-ffmpeg-classic
 
-The 0.1.0 alphas of react-native-ffmpeg-classic depend on retired download
-URLs and cannot complete a clean native build. See
-[SOURCE_ONLY_MIGRATION.md](SOURCE_ONLY_MIGRATION.md) to move to Media Forge.
+The 0.1.0 alphas of `react-native-ffmpeg-classic` depend on download URLs
+that no longer work, so a clean native build fails.
+[SOURCE_ONLY_MIGRATION.md](SOURCE_ONLY_MIGRATION.md) shows how to move to
+Media Forge.
 
-## Contributing
+## Develop in this repository
 
-Use Node 24 and npm 11. The example has its own React Native dependency tree.
+### Layout
+
+| Path | Contents |
+| --- | --- |
+| `packages/core` | The native core: TypeScript API, Android module and iOS module |
+| `packages/ffmpeg` | The plugin: TypeScript API, C++ TurboModule, `media-forge-ffmpeg` CLI and FFmpeg build scripts in `ffmpeg-build` |
+| `example` | A React Native app that runs smoke and reliability checks on a device |
+| `docs` | Sources for the documentation site |
+| `scripts/ci` | Packing, emulator, device and clean-app checks |
+
+### Setup
+
+Use Node 24 and npm 11. On Ubuntu, `scripts/setup-dev-env.sh` installs the
+Android SDK, the NDK and the build tools once. iOS work needs a Mac with
+Xcode.
 
 ```sh
 npm ci
-npm test
-npm run pack:npm
-cd example
-npm ci
-npm test -- --runInBand
-npm run android
 ```
 
-Turborepo runs the workspace tasks. The pack task writes both source-only
-packages to dist and checks that they install in a clean consumer. It does
-not publish anything. The example defaults to core only.
-For combined testing, compile the desired target with
-`bash packages/ffmpeg/ffmpeg-build/build-android.sh` or
-`bash packages/ffmpeg/ffmpeg-build/local-ios.sh` from the repository root.
-Export MEDIA_FORGE_FFMPEG=1 before Gradle or pod install, then rebuild.
-Unset it to return to core only and rerun pod install on iOS.
+### Common tasks
 
-The example tests H.264/AAC passthrough and JPEG generation using a synthetic
-two-second fixture. Combined mode adds a WAV to FLAC conversion.
-Record changes and tested environments in [CHANGELOG.md](CHANGELOG.md).
-Edit the documentation in [docs](docs/README.md) and build it with
-`npm run docs`, which also checks its links.
+| Command | What it does |
+| --- | --- |
+| `npm test` | Runs both packages' unit tests through Turborepo |
+| `npm run pack:npm` | Writes both npm tarballs to `dist/` and checks they install in a clean app. It publishes nothing. |
+| `npm run docs` | Builds the documentation site into `dist/docs` and checks its links, anchors and version |
+| `cd example && npm ci && npm test -- --runInBand` | Runs the example's Jest tests |
+| `cd example && npm run android` | Runs the example on a device or emulator, core only by default |
+
+### Test with the FFmpeg plugin
+
+Build FFmpeg for the platform, then build the example with
+`MEDIA_FORGE_FFMPEG=1`:
+
+```sh
+bash packages/ffmpeg/ffmpeg-build/build-android.sh    # or ffmpeg-build/local-ios.sh on a Mac
+export MEDIA_FORGE_FFMPEG=1                            # before Gradle or pod install
+cd example && npm run android
+```
+
+Unset `MEDIA_FORGE_FFMPEG` to return to core only, and run `pod install`
+again on iOS. Core-only mode tests H.264/AAC passthrough and JPEG frames on
+a synthetic two-second clip. Combined mode adds a WAV to FLAC conversion.
+
+### Device and clean-app checks
+
+| Script | Checks |
+| --- | --- |
+| `scripts/ci/start-android-emulator.sh [system image]` | Boots a headless emulator with 16 KB pages for the checks below |
+| `scripts/ci/android-smoke-test.sh <apk>` | Installs the example and checks the build info it reports |
+| `scripts/ci/android-reliability-test.sh <apk>` | Concurrent sessions, cancellation, expected failures and background exports |
+| `scripts/ci/consumer-app.sh android` | Creates a clean React Native app and builds it core only, with the plugin and after removing it. `MEDIA_FORGE=dist` uses your local tarballs. |
+
+Each script explains its options at the top.
+
+### Contributing
+
+Record user-facing changes and tested environments in
+[CHANGELOG.md](CHANGELOG.md). Edit the documentation in [docs](docs/README.md)
+and run `npm run docs` before you push. Please
+[open an issue](https://github.com/divyansh0908/react-native-ffmpeg-classic/issues)
+with a minimal example when something fails.
 
 ## License
 
 The React Native packages use the MIT license. The optional plugin builds
-FFmpeg under LGPL 2.1 or later. Review the plugin's notices before you
-distribute an app that includes it.
+FFmpeg under the LGPL 2.1 or later. Read
+[Licenses and limitations](https://divyansh0908.github.io/react-native-ffmpeg-classic/licensing.html)
+before you ship an app that includes it.

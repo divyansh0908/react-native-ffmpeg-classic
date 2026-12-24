@@ -1,97 +1,121 @@
-# React Native Media Forge
+# react-native-media-forge
 
-Native media operations for React Native 0.87+ with the New Architecture.
-The core uses AndroidX Media3 Transformer, MediaExtractor, MediaMuxer and MediaMetadataRetriever
-and Apple AVFoundation. It works without the FFmpeg package or a source build
-of FFmpeg. This is an alpha preview for testing.
+Trim, crop, rotate, resize, compress and merge video, extract audio and save
+thumbnails in React Native. Media Forge uses the platform's own media APIs:
+AndroidX Media3 on Android and AVFoundation on iOS. There is no FFmpeg and
+no native library to build yourself.
 
-Install the core package in your app and rebuild the native app.
+**[Documentation](https://divyansh0908.github.io/react-native-ffmpeg-classic/)** ·
+[Installation](https://divyansh0908.github.io/react-native-ffmpeg-classic/installation.html) ·
+[Your first export](https://divyansh0908.github.io/react-native-ffmpeg-classic/first.html) ·
+[API reference](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html) ·
+[Troubleshooting](https://divyansh0908.github.io/react-native-ffmpeg-classic/troubleshooting.html)
+
+> **Alpha.** This release is for testing, and the API can change before 1.0.
+> [Report problems on GitHub](https://github.com/divyansh0908/react-native-ffmpeg-classic/issues).
+
+## Requirements
+
+| | Minimum |
+| --- | --- |
+| React Native | 0.87, New Architecture |
+| iOS | 15.1 |
+| Android | API 24 (Android 7.0) |
+
+Expo Go can't load native modules. Use a native build or an Expo development
+build.
+
+## Install
 
 ```sh
 npm install --save-exact react-native-media-forge@alpha
-# On iOS with a Bundler project
-(cd ios && bundle exec pod install)
+(cd ios && bundle exec pod install)   # or plain pod install without Bundler
 ```
 
-## Example
+Then rebuild the native app with `npx react-native run-ios` or
+`npx react-native run-android`. Reloading JavaScript isn't enough after
+adding a native package.
+
+Check that the module is linked:
 
 ```ts
 import Media from 'react-native-media-forge';
 
-async function cut(input: string, output: string) {
-  const session = Media.transform({
-    input, output, profile: 'mp4',
-    edits: [{type: 'trim', startMs: 0, endMs: 5000}, {type: 'mute'}],
-  }, {onProgress: e => console.log(e.outTimeUs)});
-  // Connect session.cancel() to a cancel button.
-  const result = await session.result;
-  if (result.cancelled) return;
-  if (result.returnCode !== 0) throw Error('Export failed');
-  return Media.probe(output);
-}
+console.log(Media.capabilities()); // { native: ['mp4', 'm4a', 'jpeg'], ffmpeg: [] }
 ```
 
-Supply absolute local paths or file:// URIs in app-owned storage. Choose a new
-output path and wait for the result before opening it. Invalid options can
-throw immediately. File errors may reject the promise. Code 255 means cancelled.
+## Quick start
 
-| Profile | Input and behaviour |
-| --- | --- |
-| mp4 | Copy H.264 video with optional AAC audio. Supports trim and mute. |
-| m4a | Copy AAC audio with optional trim. Also available via Media.extractAudio(input, output). |
-| jpeg | Decode a video frame via Media.thumbnail(input, output, timeMs). |
-
-The MP4 and M4A profiles in `transform` use passthrough. Cuts may fall on
-keyframes. Use the video API below to encode edited frames.
-
-## Video editing
-
-For a local H.264 MP4 recording with optional AAC audio, combine edits in a
-single export. The destination must be new. Times are milliseconds.
+Trim a recording to its first five seconds and compress it:
 
 ```ts
 import Media from 'react-native-media-forge';
 
-async function edit(input: string, output: string) {
+export async function shrinkClip(input: string, output: string) {
   const session = Media.pipeline(input)
     .trim(0, 5000)
-    .crop({ x: 0, y: 0, width: 640, height: 480 })
-    .rotate(90)
-    .resize(360, 480)
     .compress({ preset: 'small' })
-    .export(output, { onProgress: e => console.log(e.outTimeUs) });
-  const result = await session.result;
-  if (result.cancelled) return;
-  if (result.returnCode) throw Error('Export failed');
-  return Media.probe(output);
+    .export(output, {
+      onProgress: ({ outTimeUs }) => console.log(`${outTimeUs / 1e6} s written`),
+    });
+
+  // Call session.cancel() from a Cancel button to stop the export.
+  const { returnCode, cancelled } = await session.result;
+  if (cancelled) return null;
+  if (returnCode !== 0) throw new Error(`Export failed with code ${returnCode}`);
+  return Media.probe(output); // format, duration and streams
 }
 ```
 
-Edits always run in trim, crop, clockwise rotation, resize order. Crop uses
-display pixels and must fit within the source. Resize stretches the frame to
-the requested size. Use dimensions supported by the device encoder.
+`input` and `output` are absolute paths or `file://` URIs in your app's
+storage. `output` must not exist yet. Media Forge never overwrites a file.
 
-| Single operation | Example |
-| --- | --- |
-| Compression | `Media.video.compress(input, output, { bitrate: 2000000 })` |
-| Trim | `Media.video.trim(input, output, 1000, 4000)` |
-| Crop | `Media.video.crop(input, output, { x: 0, y: 0, width: 320, height: 240 })` |
-| Rotate | `Media.video.rotate(input, output, 90)` |
-| Resize | `Media.video.resize(input, output, 640, 360)` |
-| Merge | `Media.video.merge([first, second], output, { mute: true })` |
+## What you can do
 
-Each helper returns a session. Pass `mute` or `onProgress` in the final options
-object. Merge accepts up to 16 clips. Use clips with matching dimensions and
-audio presence, or mute to join clips with and without sound. Video presets
-target 1 Mbps (small), 3 Mbps (balanced, default) or 6 Mbps (high). Explicit
-bitrate is in bits per second, from 100000 to 100000000. Choose a bitrate or
-a preset. Output size depends on source, device and encoder. A low-bitrate
-source can grow. HEVC conversion is outside this preview.
+| Task | API | Guide |
+| --- | --- | --- |
+| Several edits in one export | `Media.pipeline(input).trim().crop().rotate().resize().compress().export(output)` | [Edit and compress video](https://divyansh0908.github.io/react-native-ffmpeg-classic/video.html#compose-edits) |
+| One edit | `Media.video.trim`, `crop`, `rotate`, `resize`, `compress` | [API reference](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html#media-video-trim) |
+| Join clips | `Media.video.merge([first, second], output)` | [Join clips](https://divyansh0908.github.io/react-native-ffmpeg-classic/video.html#join-clips) |
+| Cut fast without re-encoding | `Media.transform({ input, output, profile: 'mp4', edits })` | [Media.transform](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html#media-transform) |
+| Save the soundtrack as M4A | `Media.extractAudio(input, output)` | [Extract AAC](https://divyansh0908.github.io/react-native-ffmpeg-classic/audio.html#extract-aac) |
+| Save a frame as JPEG | `Media.thumbnail(input, output, timeMs)` | [Save a JPEG](https://divyansh0908.github.io/react-native-ffmpeg-classic/audio.html#save-a-jpeg) |
+| Read duration, streams and codecs | `Media.probe(path)` | [Media.probe](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html#media-probe) |
+| Show progress and cancel | `onProgress`, `session.cancel()` | [Progress and cancellation](https://divyansh0908.github.io/react-native-ffmpeg-classic/sessions.html) |
 
-## Optional processing
+Every export call returns a session right away: `{ id, cancel(), result }`.
+`result` resolves to `{ returnCode, cancelled }`, where `0` means success
+and `255` means cancelled.
 
-Install `react-native-media-forge-ffmpeg@alpha`, follow its local
-build instructions and rebuild the app. Media.isFFmpegAvailable() checks native
-registration. The profiles wav-pcm16, flac, png, bmp and avi-ffv1 route to that
-engine. Use Media.probe(path, 'ffmpeg') for its metadata reader. Each session
-uses a single engine. Raw FFmpeg commands are outside the public API.
+## Good to know
+
+- **Input:** H.264 video with optional AAC audio, the format most phones
+  record. HEVC isn't supported in this alpha; see
+  [Unsupported recording](https://divyansh0908.github.io/react-native-ffmpeg-classic/troubleshooting.html#unsupported-recording).
+- **Fast or exact cuts:** `Media.transform` with `mp4` or `m4a` copies the
+  streams, so it is fast but cuts land on keyframes. `Media.pipeline` and
+  `Media.video.*` re-encode and cut where you ask.
+- **Edit order:** a pipeline always runs trim, crop, rotate and resize in
+  that order, whatever order you call them in. Crop uses display pixels.
+  Resize stretches to the size you give.
+- **Bitrate:** presets are `small` (1 Mbps), `balanced` (3 Mbps, the
+  default) and `high` (6 Mbps). Or pass `{ bitrate }` in bits per second,
+  from 100000 to 100000000.
+- **Merge:** up to 16 clips with the same dimensions and either all with
+  audio or all without. Pass `{ mute: true }` to join a mix.
+- **Errors:** invalid options throw synchronously. File problems, such as a
+  missing input or an existing output, reject `session.result`.
+
+## More formats with the FFmpeg plugin
+
+For WAV, FLAC, PNG, BMP and lossless AVI, add the optional
+[react-native-media-forge-ffmpeg](https://www.npmjs.com/package/react-native-media-forge-ffmpeg)
+plugin. It builds FFmpeg from source on your machine. Once it is installed,
+the same `Media` API sends those profiles to it. See the
+[plugin guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html).
+
+## License
+
+MIT. On Android the core uses AndroidX Media3, under the Apache License 2.0.
+[Licenses and limitations](https://divyansh0908.github.io/react-native-ffmpeg-classic/licensing.html)
+says what to include when you ship.

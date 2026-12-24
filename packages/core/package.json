@@ -1,15 +1,33 @@
 {
   "name": "react-native-media-forge",
   "version": "0.2.0-alpha.1",
-  "description": "Native H.264 and AAC media operations for React Native",
+  "description": "Trim, crop, rotate, resize, compress and merge video, extract audio and save thumbnails in React Native with Media3 and AVFoundation, no FFmpeg needed. Guides and API reference: https://divyansh0908.github.io/react-native-ffmpeg-classic/",
+  "keywords": [
+    "react-native",
+    "video",
+    "video-editing",
+    "video-compression",
+    "trim",
+    "crop",
+    "merge",
+    "thumbnail",
+    "audio",
+    "media3",
+    "avfoundation",
+    "turbomodule",
+    "new-architecture"
+  ],
   "license": "MIT",
   "private": true,
   "author": "Media Forge contributors",
-  "homepage": "https://github.com/divyansh0908/react-native-ffmpeg-classic#readme",
+  "homepage": "https://divyansh0908.github.io/react-native-ffmpeg-classic/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/divyansh0908/react-native-ffmpeg-classic.git",
     "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/divyansh0908/react-native-ffmpeg-classic/issues"
   },
   "main": "src/index.ts",
   "react-native": "src/index.ts",
