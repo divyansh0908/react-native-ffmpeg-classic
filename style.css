@@ -454,9 +454,33 @@ aside code {
   background: #ffffff12;
   border-radius: 5px;
 }
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .copy:hover {
   color: white;
   background: #ffffff33;
+}
+.copy svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.copy .check,
+.copy.done .icon {
+  display: none;
+}
+.copy.done .check {
+  display: block;
+}
+.copy.done {
+  color: #9de6ce;
 }
 pre {
   margin: 0;

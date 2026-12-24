@@ -1,13 +1,28 @@
 const $ = (s) => document.querySelector(s);
 const all = (s) => [...document.querySelectorAll(s)];
+// Storage can be blocked, for example in private windows or local files.
+const store = {
+  get(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {}
+  },
+};
 function theme(dark) {
   document.documentElement.classList.toggle("dark", dark);
   $("#theme").textContent = dark ? "☀" : "☾";
 }
-theme(localStorage.getItem("forge-theme") === "dark");
+theme(store.get("forge-theme") === "dark");
 $("#theme").onclick = () => {
   theme(!document.documentElement.classList.contains("dark"));
-  localStorage.setItem("forge-theme", document.documentElement.className);
+  store.set("forge-theme", document.documentElement.className);
 };
 $("#menu").onclick = () => {
   $("#menu").setAttribute("aria-expanded", $("nav").classList.toggle("open"));
@@ -81,22 +96,28 @@ function manager(pm) {
 for (const tab of all(".managers button"))
   tab.onclick = () => {
     manager(tab.dataset.pm);
-    localStorage.setItem("forge-pm", tab.dataset.pm);
+    store.set("forge-pm", tab.dataset.pm);
   };
-if ($(".managers")) manager(localStorage.getItem("forge-pm") || "npm");
+if ($(".managers")) manager(store.get("forge-pm") || "npm");
 for (const button of all(".copy"))
   button.onclick = async () => {
     const code = button
       .closest(".sample")
       .querySelector("pre:not([hidden]) code");
+    const label = button.querySelector("span");
+    clearTimeout(button.reset);
     try {
       await navigator.clipboard.writeText(code.textContent);
-      button.textContent = "Copied!";
+      button.classList.add("done");
+      label.textContent = "Copied";
     } catch {
       window.getSelection().selectAllChildren(code);
-      button.textContent = "Selected";
+      label.textContent = "Selected";
     }
-    setTimeout(() => (button.textContent = "Copy"), 1800);
+    button.reset = setTimeout(() => {
+      button.classList.remove("done");
+      label.textContent = "Copy";
+    }, 1800);
   };
 function highlight() {
   const heads = all("main h2, main h3");
