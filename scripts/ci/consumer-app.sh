@@ -135,7 +135,8 @@ android_build() {
     -PreactNativeArchitectures="$(echo "$ABIS" | tr ' ' ',')")
   local listing
   listing="$(unzip -Z1 "$apk")"
-  unzip -p "$apk" 'classes*.dex' | grep -aq 'Lcom/mediaforge/MediaForgeModule;' ||
+  # Not grep -q: it would stop reading, and under pipefail unzip's SIGPIPE fails the check.
+  unzip -p "$apk" 'classes*.dex' | grep -a 'Lcom/mediaforge/MediaForgeModule;' >/dev/null ||
     fail "$label: the core module is not in the APK"
   for abi in $ABIS; do
     grep -qx "lib/$abi/libappmodules.so" <<<"$listing" || fail "$label: no libappmodules.so for $abi"
