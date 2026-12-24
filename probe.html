@@ -1,27 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Metadata and capabilities · React Native Media Forge</title><meta name="description" content="Inspect local inputs before planning an export, then check the resulting file after the session succeeds.">
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css"><script defer src="search.js"></script><script defer src="docs.js"></script></head>
-<body>
-<a class="skip" href="#content">Skip to content</a>
-<header><div class="bar">
-<button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">☰</button>
-<a class="brand" href="index.html"><img src="mark.svg" alt="">Media Forge</a><span class="tag">0.2.0-alpha.1</span>
-<button id="search" aria-label="Search docs"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
-<a class="github" href="https://github.com/divyansh0908/react-native-ffmpeg-classic" aria-label="GitHub repository">GitHub ↗</a>
-<button id="theme" aria-label="Toggle dark mode">☾</button></div></header>
-<div class="layout"><nav id="nav"><div class="tabs"><a class="" href="index.html">Learn</a><a class="active" href="api.html">API Reference</a></div><h3>Guides</h3><a href="sessions.html">Progress and cancellation</a><a href="troubleshooting.html">Troubleshooting</a><h3>API overview</h3><a href="api.html">Media</a><h3>Native video</h3><a href="helpers.html">Media.video</a><a href="pipeline.html">Media.pipeline</a><h3>Transforms</h3><a href="transform.html">Media.transform</a><a href="probe.html" aria-current="page">Metadata and capabilities</a>
-<h3>Resources</h3><a href="https://www.npmjs.com/package/react-native-media-forge">Core on npm ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge-ffmpeg">Plugin on npm ↗</a></nav>
-<main id="content"><div class="crumb"><a href="index.html">Docs</a> <span>›</span> Transforms</div><h1>Metadata and capabilities</h1><p>Inspect local inputs before planning an export, then check the resulting file after the session succeeds.</p><h2 id="probe"><a href="#probe">probe</a></h2><div class="sample"><div><span>TypeScript</span><button class="copy">Copy</button></div><pre><code><span class="s3">const</span> info = <span class="s3">await</span> Media.<span class="s5">probe</span>(input);
-<span class="s3">for</span> (<span class="s3">const</span> stream <span class="s3">of</span> info.streams) {
-  console.<span class="s5">log</span>(stream.<span class="s3">type</span>, stream.codec, stream.rotation);
-}</code></pre></div><p>The optional second argument is <code>&#x27;native&#x27;</code> by default. Pass <code>&#x27;ffmpeg&#x27;</code> for a plugin input. Probe resolves to a format string, nullable durationUs and a streams array.</p><div class="table"><table><tr><th>Stream fields</th><th>Meaning</th></tr><tr><td>index, type, codec</td><td>Stream identity and encoding</td></tr><tr><td>width, height, rotation</td><td>Frame dimensions and nullable orientation</td></tr><tr><td>sampleRate, channels</td><td>Audio sampling rate and channel count</td></tr></table></div><h2 id="capabilities"><a href="#capabilities">capabilities</a></h2><div class="sample"><div><span>TypeScript</span><button class="copy">Copy</button></div><pre><code><span class="s3">const</span> { native, ffmpeg } = Media.<span class="s5">capabilities</span>();
-console.<span class="s5">log</span>(native, ffmpeg, Media.<span class="s5">isFFmpegAvailable</span>());</code></pre></div><p>Lists registered profiles. Check the actual input codec and device encoder separately.</p><h2 id="diagnostics"><a href="#diagnostics">Diagnostics</a></h2><div class="sample"><div><span>TypeScript</span><button class="copy">Copy</button></div><pre><code><span class="s3">if</span> (Media.<span class="s5">isFFmpegAvailable</span>()) {
-  <span class="s3">const</span> build = Media.<span class="s5">getBuildInfo</span>();
-  console.<span class="s5">log</span>(build.ffmpegVersion, build.license, build.components);
-  Media.<span class="s5">setLogLevel</span>(<span class="s4">24</span>);
-}</code></pre></div><p>Build info includes configuration, avutilVersion, libraries and components. The numeric log level applies to the plugin. Pass <code>onLog</code> to transform to receive a sessionId, numeric level and message.</p>
-<footer><a href="transform.html"><small>← Previous</small>Media.transform</a><span></span></footer></main>
-<div class="toc"><h3>On this page</h3><a href="#probe">probe</a><a href="#capabilities">capabilities</a><a href="#diagnostics">Diagnostics</a></div></div>
-<dialog aria-label="Search documentation"><div><input placeholder="Search guides and methods" type="search" aria-label="Search query"><button id="close">Esc</button></div><section></section></dialog>
-</body></html>
+<html lang="en"><head><meta charset="utf-8"><title>Moved · React Native Media Forge</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="api.html#media-probe"><meta http-equiv="refresh" content="0; url=api.html#media-probe">
+<script>const moved = {"": "media-probe", "probe": "media-probe", "capabilities": "media-capabilities", "diagnostics": "media-getbuildinfo"}; location.replace('api.html#' + (moved[location.hash.slice(1)] || moved['']));</script></head>
+<body><p>This page moved to the <a href="api.html#media-probe">react-native-media-forge API reference</a>.</p></body></html>

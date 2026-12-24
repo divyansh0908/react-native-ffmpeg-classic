@@ -10,13 +10,13 @@
 <button id="search" aria-label="Search docs"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
 <a class="github" href="https://github.com/divyansh0908/react-native-ffmpeg-classic" aria-label="GitHub repository">GitHub ↗</a>
 <button id="theme" aria-label="Toggle dark mode">☾</button></div></header>
-<div class="layout"><nav id="nav"><div class="tabs"><a class="active" href="index.html">Learn</a><a class="" href="api.html">API Reference</a></div><h3>Getting started</h3><a href="index.html">Introduction</a><a href="installation.html">Installation</a><a href="first.html" aria-current="page">Your first export</a><h3>Guides</h3><a href="video.html">Edit and compress video</a><a href="audio.html">Audio and thumbnails</a><a href="plugin.html">Optional FFmpeg plugin</a>
+<div class="layout"><nav id="nav"><div class="tabs"><a class="active" href="index.html">Learn</a><a class="" href="api.html">API Reference</a></div><h3>Getting started</h3><a href="index.html">Introduction</a><a href="installation.html">Installation</a><a href="first.html" aria-current="page">Your first export</a><h3>Guides</h3><a href="video.html">Edit and compress video</a><a href="audio.html">Audio and thumbnails</a><a href="plugin.html">Optional FFmpeg plugin</a><a href="sessions.html">Progress and cancellation</a><a href="troubleshooting.html">Troubleshooting</a>
 <h3>Resources</h3><a href="https://www.npmjs.com/package/react-native-media-forge">Core on npm ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge-ffmpeg">Plugin on npm ↗</a></nav>
-<main id="content"><div class="crumb"><a href="index.html">Docs</a> <span>›</span> Getting started</div><h1>Your first export</h1><p>Turn a phone recording into a short, muted MP4. Use a local H.264 file at least five seconds long, with optional AAC audio.</p><h2 id="prepare-the-files"><a href="#prepare-the-files">Prepare the files</a></h2><p>Your app supplies the paths. Copy a picker result into app storage if it gives you a content or photo-library URI. Pass an absolute path or a <code>file://</code> URI. Create the destination directory first and choose a filename that does not exist.</p><h2 id="export-and-verify"><a href="#export-and-verify">Export and verify</a></h2><div class="sample"><div><span>TypeScript</span><button class="copy">Copy</button></div><pre><code><span class="s3">import</span> Media <span class="s3">from</span> <span class="s2">'react-native-media-forge'</span>;
+<main id="content"><div class="crumb"><a href="index.html">Learn</a> <span>›</span> Getting started</div><h1>Your first export</h1><p>Turn a phone recording into a short, muted MP4. Use a local H.264 file at least five seconds long, with optional AAC audio.</p><h2 id="prepare-the-files"><a href="#prepare-the-files">Prepare the files</a></h2><p>Your app supplies the paths. Copy a picker result into app storage if it gives you a content or photo-library URI. Pass an absolute path or a <code>file://</code> URI. Create the destination directory first and choose a filename that does not exist.</p><h2 id="export-and-verify"><a href="#export-and-verify">Export and verify</a></h2><div class="sample"><div><span>TypeScript</span><button class="copy">Copy</button></div><pre><code><span class="s3">import</span> Media <span class="s3">from</span> <span class="s2">'react-native-media-forge'</span>;
 
 <span class="s3">export</span> <span class="s3">async</span> <span class="s3">function</span> <span class="s5">makePreview</span>(input: string, output: string) {
   <span class="s3">const</span> info = <span class="s3">await</span> Media.<span class="s5">probe</span>(input);
-  <span class="s3">if</span> (info.durationUs != null &amp;&amp; info.durationUs &lt; <span class="s4">5_000_000</span>) {
+  <span class="s3">if</span> (info.durationUs != <span class="s3">null</span> &amp;&amp; info.durationUs &lt; <span class="s4">5_000_000</span>) {
     <span class="s3">throw</span> <span class="s3">new</span> <span class="s5">Error</span>(<span class="s2">'Choose a video at least five seconds long'</span>);
   }
 
@@ -26,7 +26,7 @@
     .<span class="s3">export</span>(output, { mute: <span class="s3">true</span> });
 
   <span class="s3">const</span> result = <span class="s3">await</span> job.result;
-  <span class="s3">if</span> (result.cancelled) <span class="s3">return</span> null;
+  <span class="s3">if</span> (result.cancelled) <span class="s3">return</span> <span class="s3">null</span>;
   <span class="s3">if</span> (result.returnCode !== <span class="s4">0</span>) {
     <span class="s3">throw</span> <span class="s3">new</span> <span class="s5">Error</span>(<span class="s2">'Export failed with code '</span> + result.returnCode);
   }

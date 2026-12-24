@@ -591,6 +591,141 @@ section small {
   display: block;
   color: var(--muted);
 }
+h3 {
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1.35;
+  margin: 36px 0 12px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 100px;
+}
+h2 + h3 {
+  border-top: 0;
+  padding-top: 0;
+}
+h3 a {
+  color: inherit;
+}
+h3 a:hover {
+  text-decoration: none;
+}
+h3 a:hover:after {
+  content: " #";
+  color: var(--accent);
+}
+p strong {
+  color: var(--ink);
+}
+.table {
+  overflow-wrap: normal;
+}
+td:first-child,
+th {
+  white-space: nowrap;
+}
+td code {
+  background: var(--soft);
+  border-radius: 5px;
+  padding: 1px 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+td small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.toc {
+  overflow-x: hidden;
+}
+.toc a {
+  overflow-wrap: anywhere;
+}
+.toc .sub {
+  padding-left: 27px;
+  font-size: 13px;
+}
+.package {
+  display: grid;
+  gap: 14px;
+  margin: -6px 0 30px;
+}
+.badges,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.badge {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+.badge.android {
+  color: #17703f;
+  background: #e6f7ee;
+  border-color: #bde6cf;
+}
+.badge.ios {
+  color: #1f56c2;
+  background: #e8efff;
+  border-color: #c5d5fa;
+}
+:root.dark .badge.android {
+  color: #8fe0b4;
+  background: #173828;
+  border-color: #24553c;
+}
+:root.dark .badge.ios {
+  color: #a9c4ff;
+  background: #1b2a4d;
+  border-color: #2b4278;
+}
+.links {
+  gap: 20px;
+  font-size: 14px;
+}
+.links a {
+  color: var(--body);
+  font-weight: 600;
+}
+.links a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+.links span {
+  color: var(--muted);
+}
+.links code {
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.managers {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto 0 14px;
+}
+.managers button {
+  color: #cccbe1;
+  padding: 2px 9px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.managers button:hover,
+.managers button[aria-selected="true"] {
+  color: white;
+}
+.managers button[aria-selected="true"] {
+  background: #ffffff1f;
+}
 @media (max-width: 1100px) {
   .layout {
     grid-template-columns: 225px minmax(0, 1fr);
@@ -678,6 +813,9 @@ section small {
     min-width: 95px;
     padding: 10px;
     font-size: 14px;
+  }
+  td:last-child {
+    min-width: 200px;
   }
   .times {
     font-size: 12px;

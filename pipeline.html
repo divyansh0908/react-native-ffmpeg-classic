@@ -1,26 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Media.pipeline · React Native Media Forge</title><meta name="description" content="`Media.pipeline(input)` creates an immutable video edit plan. Store the returned value from each method or chain calls directly.">
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css"><script defer src="search.js"></script><script defer src="docs.js"></script></head>
-<body>
-<a class="skip" href="#content">Skip to content</a>
-<header><div class="bar">
-<button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">☰</button>
-<a class="brand" href="index.html"><img src="mark.svg" alt="">Media Forge</a><span class="tag">0.2.0-alpha.1</span>
-<button id="search" aria-label="Search docs"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
-<a class="github" href="https://github.com/divyansh0908/react-native-ffmpeg-classic" aria-label="GitHub repository">GitHub ↗</a>
-<button id="theme" aria-label="Toggle dark mode">☾</button></div></header>
-<div class="layout"><nav id="nav"><div class="tabs"><a class="" href="index.html">Learn</a><a class="active" href="api.html">API Reference</a></div><h3>Guides</h3><a href="sessions.html">Progress and cancellation</a><a href="troubleshooting.html">Troubleshooting</a><h3>API overview</h3><a href="api.html">Media</a><h3>Native video</h3><a href="helpers.html">Media.video</a><a href="pipeline.html" aria-current="page">Media.pipeline</a><h3>Transforms</h3><a href="transform.html">Media.transform</a><a href="probe.html">Metadata and capabilities</a>
-<h3>Resources</h3><a href="https://www.npmjs.com/package/react-native-media-forge">Core on npm ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge-ffmpeg">Plugin on npm ↗</a></nav>
-<main id="content"><div class="crumb"><a href="index.html">Docs</a> <span>›</span> Native video</div><h1>Media.pipeline</h1><p><code>Media.pipeline(input)</code> creates an immutable video edit plan. Store the returned value from each method or chain calls directly.</p><h2 id="branch-a-pipeline"><a href="#branch-a-pipeline">Branch a pipeline</a></h2><div class="sample"><div><span>TypeScript</span><button class="copy">Copy</button></div><pre><code><span class="s3">const</span> base = Media.<span class="s5">pipeline</span>(input).<span class="s5">trim</span>(<span class="s4">0</span>, <span class="s4">3000</span>);
-<span class="s3">const</span> preview = base.<span class="s5">resize</span>(<span class="s4">640</span>, <span class="s4">360</span>).<span class="s5">compress</span>({ preset: <span class="s2">'small'</span> });
-<span class="s3">const</span> full = base.<span class="s5">compress</span>({ preset: <span class="s2">'high'</span> });
-<span class="s3">const</span> first = <span class="s3">await</span> preview.<span class="s3">export</span>(previewPath).result;
-<span class="s3">if</span> (first.returnCode === <span class="s4">0</span>) {
-  <span class="s3">const</span> second = <span class="s3">await</span> full.<span class="s3">export</span>(fullPath).result;
-  console.<span class="s5">log</span>(second);
-}</code></pre></div><p>The original base remains reusable. Use unique destinations for every export.</p><h2 id="methods"><a href="#methods">Methods</a></h2><div class="table"><table><tr><th>Method</th><th>Parameters</th></tr><tr><td>trim(startMs, endMs)</td><td>Start and end in milliseconds.</td></tr><tr><td>crop(rect)</td><td>Object with x, y, width and height.</td></tr><tr><td>rotate(degrees)</td><td>90, 180 or 270 clockwise.</td></tr><tr><td>resize(width, height)</td><td>Output dimensions in pixels.</td></tr><tr><td>compress(options)</td><td>A preset or target bitrate. Defaults to balanced.</td></tr><tr><td>export(output, options)</td><td>Optional mute and onProgress. Returns a session.</td></tr></table></div><h2 id="execution-order"><a href="#execution-order">Execution order</a></h2><p>Trim → crop → rotate → resize → encode. Supplying the same operation twice throws. The builder works on a single input. See <a href="helpers.html#merge">merge</a> for joining files.</p>
-<footer><a href="helpers.html"><small>← Previous</small>Media.video</a><a href="transform.html"><small>Next →</small>Media.transform</a></footer></main>
-<div class="toc"><h3>On this page</h3><a href="#branch-a-pipeline">Branch a pipeline</a><a href="#methods">Methods</a><a href="#execution-order">Execution order</a></div></div>
-<dialog aria-label="Search documentation"><div><input placeholder="Search guides and methods" type="search" aria-label="Search query"><button id="close">Esc</button></div><section></section></dialog>
-</body></html>
+<html lang="en"><head><meta charset="utf-8"><title>Moved · React Native Media Forge</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="api.html#media-pipeline"><meta http-equiv="refresh" content="0; url=api.html#media-pipeline">
+<script>const moved = {"": "media-pipeline", "branch-a-pipeline": "pipeline-methods", "methods": "pipeline-methods", "execution-order": "media-pipeline"}; location.replace('api.html#' + (moved[location.hash.slice(1)] || moved['']));</script></head>
+<body><p>This page moved to the <a href="api.html#media-pipeline">react-native-media-forge API reference</a>.</p></body></html>
