@@ -16,9 +16,10 @@ import {
   transform,
   type Request,
 } from 'react-native-media-forge';
+import * as reliability from './reliability';
 
-type Props = { fixture: string; video: string };
-export default function App({ fixture, video }: Props) {
+type Props = { fixture: string; video: string; reliability?: boolean };
+export default function App({ fixture, video, reliability: checks }: Props) {
   const [message, setMessage] = useState('Inspecting the sample recording…');
   const [preview, setPreview] = useState('');
   const plugin = isFFmpegAvailable();
@@ -141,6 +142,36 @@ export default function App({ fixture, video }: Props) {
         'H.264 encode, crop, rotation, resize, merge, trim, mute, AAC extraction and JPEG export passed.' +
           (plugin ? ' FLAC export also passed.' : ''),
       );
+      if (checks) await runReliability();
+    }
+    async function runReliability() {
+      const dir = video.slice(0, video.lastIndexOf('/') + 1);
+      const files = {
+        video,
+        wav: fixture,
+        corrupt: dir + 'corrupt.mp4',
+        truncated: dir + 'truncated.mp4',
+        prefix,
+      };
+      const steps: Array<[string, () => Promise<unknown>]> = [
+        ['concurrency', () => reliability.concurrency(files)],
+        ['cancellation', () => reliability.cancellation(files)],
+        ['failures', () => reliability.failures(files, plugin)],
+        ['background', () => reliability.background(files, console.log)],
+      ];
+      for (const [name, step] of steps) {
+        if (!alive) return;
+        setMessage('Reliability: ' + name + '…');
+        try {
+          console.log('RNFF_RELIABILITY ' + name + ' ' + JSON.stringify(await step()));
+        } catch (error) {
+          console.log('RNFF_RELIABILITY_ERROR ' + name + ': ' + String(error));
+          setMessage('Reliability ' + name + ' failed: ' + String(error));
+          return;
+        }
+      }
+      console.log('RNFF_RELIABILITY_OK');
+      setMessage('Reliability checks passed.');
     }
     test().catch(error => {
       if (alive) {
@@ -152,7 +183,7 @@ export default function App({ fixture, video }: Props) {
       alive = false;
       current?.cancel();
     };
-  }, [fixture, video, plugin]);
+  }, [fixture, video, plugin, checks]);
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text style={styles.label}>

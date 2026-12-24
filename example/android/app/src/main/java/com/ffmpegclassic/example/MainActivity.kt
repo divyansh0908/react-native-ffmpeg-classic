@@ -25,9 +25,19 @@ class MainActivity : ReactActivity() {
           this@MainActivity.assets.open("fixture.mp4").use { input ->
             video.outputStream().use { output -> input.copyTo(output) }
           }
+          val reliability = intent?.getBooleanExtra("reliability", false) == true
+          if (reliability) {
+            // Inputs for the expected-failure checks in reliability.ts.
+            val bytes = video.readBytes()
+            java.io.File(this@MainActivity.cacheDir, "truncated.mp4")
+              .writeBytes(bytes.copyOf(bytes.size / 3))
+            java.io.File(this@MainActivity.cacheDir, "corrupt.mp4")
+              .writeBytes(ByteArray(64 * 1024) { (it * 31 + 7).toByte() })
+          }
           return android.os.Bundle().apply {
             putString("fixture", wav.absolutePath)
             putString("video", video.absolutePath)
+            putBoolean("reliability", reliability)
           }
         }
       }
