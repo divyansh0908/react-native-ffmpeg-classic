@@ -68,7 +68,10 @@ export async function shrinkClip(input: string, output: string) {
 ```
 
 `input` and `output` are absolute paths or `file://` URIs in your app's
-storage. `output` must not exist yet. Media Forge never overwrites a file.
+storage. Use `file:///` or `file://localhost/` URIs without query strings or
+fragments; percent-encode special path characters. `output` must not exist
+yet. Media Forge never overwrites a file. Invalid requests or callback
+options throw synchronously; check the session result for native failures.
 
 ## What you can do
 

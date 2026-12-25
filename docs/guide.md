@@ -74,7 +74,7 @@ Physical phones and the plugin's iOS build command on your own Mac have not been
 Turn a phone recording into a short, muted MP4. Use a local H.264 file at least five seconds long, with optional AAC audio.
 
 ## Prepare the files
-Your app supplies the paths. Copy a picker result into app storage if it gives you a content or photo-library URI. Pass an absolute path or a `file://` URI. Create the destination directory first and choose a filename that does not exist.
+Your app supplies the paths. Copy a picker result into app storage if it gives you a content or photo-library URI. Pass an absolute path or a local `file:///` or `file://localhost/` URI. Create the destination directory first and choose a filename that does not exist.
 
 ## Export and verify
 ```ts
@@ -392,9 +392,9 @@ function begin(input: string, output: string) {
 Call `begin` inside a try block. Bind the returned `stop` function to a cancel button and await `finished` inside the same try block. Cancel on unmount if the job should end with the screen.
 
 ## How callbacks work
-The core increments an in-memory ID for each new session. IDs are local to the loaded module and can reset after a reload. It registers requested listeners before starting work, then forwards only events with that ID. Use the same core import throughout an app that uses both engines.
+The core increments an in-memory ID for each new session. IDs are local to the loaded module and can reset after a reload. Direct plugin imports use negative IDs to avoid collisions. Each session captures the supplied callbacks and registers requested listeners before starting work, then forwards only events with that ID. Options must use documented keys and any supplied callbacks must be functions. Use the same core import throughout an app that uses both engines.
 
-Subscriptions are removed when the promise resolves or rejects, and if starting the job throws. You do not need to unsubscribe manually. Avoid assuming a fixed event frequency.
+Subscriptions are removed when the promise resolves or rejects, and if starting the job throws; updating an options object later does not replace callbacks on an active session. You do not need to unsubscribe manually. Avoid assuming a fixed event frequency.
 
 ## Read the result
 | Signal | How to respond |
@@ -435,7 +435,7 @@ To check an APK, run `unzip -l app-release.apk | grep _rnff` and expect seven li
 Inspect the file with [`Media.probe`](api.html#media-probe). A .mp4 extension alone does not guarantee H.264. For HEVC, record or export an H.264 copy before processing. For audio edits in the plugin, supply PCM WAV or FLAC.
 
 ## Invalid path or destination
-Use a full local path or file URI. Copy content URIs and remote files into your app’s storage first. Ensure the output directory exists, is writable and has enough free space. Use a fresh filename.
+Use a full local path or a `file:///` or `file://localhost/` URI with no query or fragment. Percent-encode literal ? or # characters in file URIs. Copy content URIs and remote files into your app’s storage first. Ensure the output directory exists, is writable and has enough free space. Use a fresh filename.
 
 ## Unexpected output
 For keyframe-aligned cuts, passthrough trim can differ from the exact requested time. Try `Media.video.trim` to re-encode. If resizing fails, try a smaller even frame size. For unexpected file sizes, compare the requested bitrate with the source bitrate.

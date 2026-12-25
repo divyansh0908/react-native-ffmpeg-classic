@@ -21,44 +21,65 @@ import { useRef, useState } from 'react';
 import { Button, Text, View } from 'react-native';
 import Media from 'react-native-media-forge';
 
-type Session = ReturnType<typeof Media.transform>;
-type Props = { input: string; output: string };
+type TSession = ReturnType<typeof Media.transform>;
+type TExportPreviewProps = { input: string; output: string };
 
-export default function ExportPreview({ input, output }: Props) {
-  const job = useRef<Session | null>(null);
+/**
+ * ExportPreview
+ * -----------------------------------------------------------------------------
+ * Shows progress, cancellation and the final result of a five-second preview.
+ */
+export default function ExportPreview({ input, output }: TExportPreviewProps) {
+  const job = useRef<TSession | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
   const [status, setStatus] = useState('Ready');
 
-  async function start() {
+  async function handleExport() {
+    if (job.current) return;
+    setIsExporting(true);
+    setStatus('Starting…');
     try {
       job.current = Media.pipeline(input)
         .trim(0, 5000)
         .compress({ preset: 'small' })
         .export(output, {
-          onProgress: event => setStatus(Math.round(event.outTimeUs / 50_000) + '%'),
+          onProgress: event => {
+            const percent = Math.min(100, Math.round(event.outTimeUs / 50_000));
+            setStatus(percent + '%');
+          },
         });
       const { returnCode, cancelled } = await job.current.result;
-      setStatus(cancelled ? 'Cancelled' : returnCode === 0 ? 'Saved' : 'Failed');
+      if (cancelled) setStatus('Cancelled');
+      else if (returnCode === 0) setStatus('Saved');
+      else setStatus('Failed');
     } catch {
       setStatus('Failed');
+    } finally {
+      job.current = null;
+      setIsExporting(false);
     }
+  }
+
+  function handleCancel() {
+    job.current?.cancel();
   }
 
   return (
     <View>
-      <Text>{status}</Text>
-      <Button title="Export preview" onPress={start} />
-      <Button title="Cancel" onPress={() => job.current?.cancel()} />
+      <Text accessibilityLiveRegion="polite">{status}</Text>
+      <Button disabled={isExporting} onPress={handleExport} title="Export preview" />
+      <Button disabled={!isExporting} onPress={handleCancel} title="Cancel" />
     </View>
   );
 }
 ```
-Pass absolute local paths and a new output path for each export. The percentage divides the output time by the five-second length of the trimmed clip. See [progress and cancellation](sessions.html) for how sessions report results.
+Pass absolute local paths and a new output path for each export. If the input is shorter than five seconds, the percentage is only an estimate; use the settled result to determine success. See [progress and cancellation](sessions.html) for how sessions report results.
 
 ## API
 ```ts
 import Media from 'react-native-media-forge';
 ```
-Every method is also a named export, for example `import { probe, video } from 'react-native-media-forge'`. Paths are absolute local paths or `file://` URIs. Methods that start an export return a [`Session`](#session) immediately and throw synchronously when the request is invalid.
+Top-level methods are also named exports; video helper methods are accessed through the exported `video` object. For example, `import { probe, video } from 'react-native-media-forge'`. Paths are absolute local paths or local `file:///` and `file://localhost/` URIs. Percent escapes are decoded once; remote authorities, URI queries and fragments are rejected (encode literal ? and # in URIs). Methods that start an export return a [`Session`](#session) immediately and throw synchronously when the request is invalid.
 
 ## Constants
 ### `Media.video.presets`
@@ -116,7 +137,7 @@ Creates an immutable plan for a single-input video export. Nothing runs until yo
 | `path` | `string` | Local path or `file://` URI. |
 | `engine` (optional) | `'native' \| 'ffmpeg'` | Engine that reads the file. Pass `'ffmpeg'` for a plugin input, which requires the plugin. Default: `'native'` |
 
-Reads the container format, duration and streams of a local file. Probe inputs before you plan an export, and outputs after the session succeeds.
+Reads the container format, duration and streams of a local file. An unsupported engine value rejects rather than falling back. Probe inputs before you plan an export, and outputs after the session succeeds.
 
 ```ts
 const info = await Media.probe(input);
@@ -129,7 +150,7 @@ for (const stream of info.streams) {
 ### `Media.setLogLevel(level)`
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `level` | `number` | FFmpeg log level, such as `16` for errors, `24` for warnings or `32` for information. |
+| `level` | `number` | Integer FFmpeg log level, such as `16` for errors, `24` for warnings or `32` for information. |
 
 Requires the [FFmpeg plugin](ffmpeg.html). Sets the log level of plugin sessions. Pass `onLog` in the options of [`Media.transform`](#media-transform) to receive messages. Throws when the plugin isn't linked.
 
@@ -338,7 +359,7 @@ Integer pixels in the displayed frame, before rotation and resizing.
 | `y` | `number` | Top edge, from 0 to 65,535. |
 
 ### `Edit`
-Literal type: union of objects with a `type` and the fields below. All values are integers except `factor`. A request can hold up to 32 edits, and the native profiles accept each edit type once. See the [audio and image recipes](audio.html).
+Literal type: union of objects with a `type` and the fields below. All values are integers except `factor`. A request can hold up to 32 edits, and the native profiles accept each edit type once. All image profiles accept at most one `frameAt` edit. See the [audio and image recipes](audio.html).
 
 | Type | Fields | Profiles |
 | --- | --- | --- |
@@ -370,6 +391,8 @@ Literal type: union of objects with a `type` and the fields below. All values ar
 | `sessionId` | `number` | Session that logged the message. |
 
 ### `Options`
+Provided callbacks must be functions; other keys are rejected. The callbacks are captured when a session starts.
+
 | Property | Type | Description |
 | --- | --- | --- |
 | `onLog` (optional) | `(event: LogEvent) => void` | Receives this session's plugin log messages. Native profiles send none. |
@@ -424,7 +447,7 @@ What every export method returns. The package doesn't export a type with this na
 | --- | --- | --- |
 | `cancel` | `() => void` | Requests cancellation. A job can finish before the request takes effect. |
 | `id` | `number` | Session ID, sent as `sessionId` in events. IDs are local to the loaded module and can reset after a reload. |
-| `result` | `Promise<{ returnCode: number, cancelled: boolean }>` | Settles when the job ends. `returnCode` is `0` on success and `255` when cancelled, which also sets `cancelled`. Rejects on validation, storage or native errors. |
+| `result` | `Promise<{ returnCode: number, cancelled: boolean }>` | Settles when the job ends. `returnCode` is `0` on success and `255` when cancelled, which also sets `cancelled`. Invalid JS requests throw before dispatch; storage or native errors may reject the promise. |
 
 ### `VideoOptions`
 | Property | Type | Description |
@@ -547,7 +570,7 @@ Reads the container format, duration and streams with FFmpeg. Same as `Media.pro
 ### `Media.setLogLevel(level)`
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `level` | `number` | FFmpeg log level, such as `16` for errors, `24` for warnings or `32` for information. |
+| `level` | `number` | Integer FFmpeg log level, such as `16` for errors, `24` for warnings or `32` for information. |
 
 Sets the log level of plugin sessions. Pass `onLog` in the options of `Media.transform` to receive messages.
 

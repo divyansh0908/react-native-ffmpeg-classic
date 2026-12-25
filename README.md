@@ -1,5 +1,7 @@
 # React Native Media Forge
 
+[![Media Forge – sunset landscape and video editing timeline](docs/banner.svg)](https://divyansh0908.github.io/react-native-ffmpeg-classic/)
+
 Video, audio and image editing for React Native 0.87+ with the New
 Architecture. The native core trims, crops, rotates, resizes, compresses and
 merges phone recordings with AndroidX Media3 and AVFoundation. An optional
@@ -66,10 +68,26 @@ To add the FFmpeg plugin, see its [README](packages/ffmpeg/README.md) or the
 
 ## Migrating from react-native-ffmpeg-classic
 
-The 0.1.0 alphas of `react-native-ffmpeg-classic` depend on download URLs
-that no longer work, so a clean native build fails.
-[SOURCE_ONLY_MIGRATION.md](SOURCE_ONLY_MIGRATION.md) shows how to move to
-Media Forge.
+The 0.1 alphas of `react-native-ffmpeg-classic` depend on withdrawn
+binaries and cannot complete a clean native build. Remove the old package
+before installing Media Forge, because the optional plugin retains its native
+module name.
+
+```sh
+npm uninstall react-native-ffmpeg-classic
+npm install --save-exact react-native-media-forge@alpha
+(cd ios && bundle exec pod install) # iOS only
+```
+
+Replace raw FFmpeg commands with [typed edit requests](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html).
+Native MP4/M4A transforms copy compatible tracks, so passthrough trim
+boundaries depend on keyframes. Native thumbnails use JPEG.
+
+For WAV, FLAC, PNG, BMP and FFV1 AVI, install the optional plugin and follow
+the [plugin build guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html).
+Rebuild the native app after changing either package. Check
+`Media.isFFmpegAvailable()` before using plugin profiles. Sessions use one
+engine; there is no automatic fallback or arbitrary FFmpeg command execution.
 
 ## Develop in this repository
 
@@ -91,6 +109,7 @@ Xcode.
 
 ```sh
 npm ci
+npm ci --prefix example
 ```
 
 ### Common tasks
@@ -98,6 +117,9 @@ npm ci
 | Command | What it does |
 | --- | --- |
 | `npm test` | Runs both packages' unit tests through Turborepo |
+| `npm run lint` | Checks authored JS/TS and example code with zero warnings |
+| `npm run typecheck` | Strict TypeScript checks for both packages and the example |
+| `npm run format:check` | Checks shared Prettier formatting; use `npm run format` to apply it |
 | `npm run pack:npm` | Writes both npm tarballs to `dist/` and checks they install in a clean app. It publishes nothing. |
 | `npm run docs` | Builds the documentation site into `dist/docs` and checks its links, anchors and version |
 | `cd example && npm ci && npm test -- --runInBand` | Runs the example's Jest tests |
@@ -130,6 +152,10 @@ a synthetic two-second clip. Combined mode adds a WAV to FLAC conversion.
 Each script explains its options at the top.
 
 ### Contributing
+
+Read the [repository rules](rules.md) and [agent instructions](AGENTS.md).
+See [Media Forge internals](docs/CONTRIBUTING.md) for the code map, edit protocol,
+session lifecycle, native worker constraints and build pipeline.
 
 Record user-facing changes and tested environments in
 [CHANGELOG.md](CHANGELOG.md). Edit the documentation in [docs](docs/README.md)

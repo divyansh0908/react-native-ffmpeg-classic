@@ -119,8 +119,12 @@ More examples are in
 | `png`, `bmp` | frameAt, resize, crop, rotate, flipHorizontal, flipVertical, grayscale |
 | `avi-ffv1` | trim, speed, fps, mute, the audio edits, and the image edits except frameAt |
 
-- One input and up to 32 edits per request. The profile picks the encoder,
-  not the file extension.
+- One input and up to 32 edits per request. Image profiles accept at most
+  one `frameAt` edit. The profile picks the encoder, not the file extension.
+- Use absolute paths or `file:///` and `file://localhost/` URIs without query
+  strings or fragments. Percent-encode special path characters.
+- Supply only documented options and function-valued callbacks; a session
+  captures the callbacks before native dispatch.
 - Inputs must be PCM WAV, FLAC, PNG, BMP or AVI with compatible codecs.
   There is no network input, mixing or concatenation.
 - `fadeOut` buffers the audio in memory, so keep clips short on small
