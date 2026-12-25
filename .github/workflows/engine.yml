@@ -28,7 +28,11 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm ci --prefix example
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
       - run: npm test
+      - run: npm --prefix example test -- --runInBand
       - run: npm run pack:npm
 
   media:
