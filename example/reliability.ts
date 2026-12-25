@@ -7,20 +7,19 @@ import {
   transform,
   video as videoApi,
   type Request,
+  type ProgressEvent,
 } from 'react-native-media-forge';
 
-type Session = {
-  id: number;
-  cancel(): void;
-  result: Promise<{ returnCode: number; cancelled: boolean }>;
-};
-type Progress = { sessionId: number; outTimeUs: number };
+type TSession = ReturnType<typeof transform>;
+type TProgress = Pick<ProgressEvent, 'sessionId' | 'outTimeUs'>;
+
+/** Local synthetic fixtures and a fresh output prefix for device checks. */
 export type Files = {
+  corrupt: string;
+  prefix: string;
+  truncated: string;
   video: string;
   wav: string;
-  corrupt: string;
-  truncated: string;
-  prefix: string;
 };
 
 async function exists(path: string) {
@@ -37,9 +36,9 @@ function check(condition: unknown, message: string) {
 }
 
 // Starts a session and records its progress without trusting the library's
-// own filtering: every event must name this session and move forward.
-function track(start: (onProgress: (e: Progress) => void) => Session) {
-  const seen: Progress[] = [];
+// own filtering: every event must name this session, and the duration is checked by the caller.
+function track(start: (onProgress: (event: TProgress) => void) => TSession) {
+  const seen: TProgress[] = [];
   const s = start(e => seen.push(e));
   return {
     session: s,
@@ -60,7 +59,7 @@ function track(start: (onProgress: (e: Progress) => void) => Session) {
 
 // Outcome of a request that should fail: how it failed, and whether it left
 // an output behind.
-async function outcome(start: () => Session, output: string) {
+async function outcome(start: () => TSession, output: string) {
   let how: string;
   try {
     const { returnCode } = await start().result;
@@ -71,6 +70,7 @@ async function outcome(start: () => Session, output: string) {
   return { how, leftOutput: output ? await exists(output) : false };
 }
 
+/** Run independent exports and verify session IDs, progress bounds and results. */
 export async function concurrency(files: Files) {
   const { video, prefix } = files;
   const out = (name: string) => prefix + '.c.' + name;
@@ -111,7 +111,7 @@ export async function concurrency(files: Files) {
     encode1s: 1_300_000,
     merge4s: 4_600_000,
   };
-  const results: Record<string, unknown> = {};
+  const results: Record<string, { events: number; maxUs: number }> = {};
   for (const [name, job] of Object.entries(jobs)) {
     const result = await job.settle();
     const limit = limits[name as keyof typeof limits];
@@ -125,6 +125,7 @@ export async function concurrency(files: Files) {
   return results;
 }
 
+/** Request cancellation before and during work and verify subsequent jobs still run. */
 export async function cancellation(files: Files) {
   const { video, prefix } = files;
   const long = [video, video, video, video];
@@ -144,8 +145,7 @@ export async function cancellation(files: Files) {
     });
     // Cancel early when no progress arrives first.
     const timer = setTimeout(() => session.cancel(), i % 2 ? 50 : 1500);
-    const result = await session.result;
-    clearTimeout(timer);
+    const result = await session.result.finally(() => clearTimeout(timer));
     check(
       result.cancelled && result.returnCode === 255,
       'cancel ' + i + ' returned ' + JSON.stringify(result)
@@ -190,11 +190,12 @@ export async function cancellation(files: Files) {
   };
 }
 
+/** Exercise invalid media and existing outputs without overwriting the fixture. */
 export async function failures(files: Files, plugin: boolean) {
   const { video, wav, corrupt, truncated, prefix } = files;
   const out = (name: string) => prefix + '.f.' + name;
   const copy = (input: string, output: string, profile: Request['profile']) =>
-    transform({ input, output, profile } as Request);
+    transform({ input, output, profile });
   // Prepare an existing destination and a video-only recording.
   const taken = out('taken.m4a');
   check((await copy(video, taken, 'm4a').result).returnCode === 0, 'setup');
@@ -258,7 +259,7 @@ export async function failures(files: Files, plugin: boolean) {
   if (plugin)
     cases['corrupt input (plugin flac)'] = () =>
       outcome(() => copy(corrupt, out('i.flac'), 'flac'), out('i.flac'));
-  const results: Record<string, unknown> = {};
+  const results: Record<string, { how: string; leftOutput: boolean }> = {};
   for (const [name, run] of Object.entries(cases)) {
     let result;
     try {
@@ -280,7 +281,7 @@ export async function failures(files: Files, plugin: boolean) {
   return results;
 }
 
-// A long export that the harness sends to the background part way through.
+/** Run a long export while the device harness backgrounds the app. */
 export async function background(files: Files, log: (line: string) => void) {
   const { video, prefix } = files;
   const output = prefix + '.background.mp4';

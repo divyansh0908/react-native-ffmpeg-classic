@@ -18,8 +18,35 @@ import {
 } from 'react-native-media-forge';
 import * as reliability from './reliability';
 
-type Props = { fixture: string; video: string; reliability?: boolean };
-export default function App({ fixture, video, reliability: checks }: Props) {
+const styles = StyleSheet.create({
+  page: {
+    flexGrow: 1,
+    padding: 28,
+    paddingTop: 88,
+    backgroundColor: '#101923',
+  },
+  label: { color: '#66e4bf', letterSpacing: 2, fontWeight: '600' },
+  title: {
+    color: 'white',
+    fontSize: 36,
+    fontWeight: '700',
+    marginVertical: 16,
+  },
+  text: { fontSize: 18, lineHeight: 27, color: '#c3d3dd' },
+  frame: { width: 240, height: 180, marginTop: 24, borderRadius: 14 },
+});
+
+type TAppProps = { fixture: string; reliability?: boolean; video: string };
+/**
+ * App
+ * -----------------------------------------------------------------------------
+ * Integration screen showing media export status and a generated thumbnail.
+ */
+export default function App({
+  fixture,
+  video,
+  reliability: checks,
+}: TAppProps) {
   const [message, setMessage] = useState('Inspecting the sample recording…');
   const [preview, setPreview] = useState('');
   const plugin = isFFmpegAvailable();
@@ -203,20 +230,3 @@ export default function App({ fixture, video, reliability: checks }: Props) {
     </ScrollView>
   );
 }
-const styles = StyleSheet.create({
-  page: {
-    flexGrow: 1,
-    padding: 28,
-    paddingTop: 88,
-    backgroundColor: '#101923',
-  },
-  label: { color: '#66e4bf', letterSpacing: 2, fontWeight: '600' },
-  title: {
-    color: 'white',
-    fontSize: 36,
-    fontWeight: '700',
-    marginVertical: 16,
-  },
-  text: { fontSize: 18, lineHeight: 27, color: '#c3d3dd' },
-  frame: { width: 240, height: 180, marginTop: 24, borderRadius: 14 },
-});
