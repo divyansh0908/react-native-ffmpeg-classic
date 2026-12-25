@@ -1,3 +1,4 @@
+// Client-only documentation interactions; all pages and assets are generated locally.
 const $ = s => document.querySelector(s);
 const all = s => [...document.querySelectorAll(s)];
 // Storage can be blocked, for example in private windows or local files.
@@ -12,9 +13,12 @@ const store = {
   set(key, value) {
     try {
       localStorage.setItem(key, value);
-    } catch {}
+    } catch {
+      // Storage is optional; the current page remains usable.
+    }
   },
 };
+// Apply the saved theme without changing the page structure.
 function theme(dark) {
   document.documentElement.classList.toggle('dark', dark);
   $('#theme').textContent = dark ? '☀' : '☾';
@@ -88,6 +92,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape' && $('nav.open')) $('#menu').click();
 });
+// Synchronize every package-manager tab and its visible command.
 function manager(pm) {
   for (const tab of all('.managers button'))
     tab.setAttribute('aria-selected', tab.dataset.pm === pm);
@@ -119,6 +124,7 @@ for (const button of all('.copy'))
       label.textContent = 'Copy';
     }, 1800);
   };
+// Use the current scroll position to mark the corresponding outline entry.
 function highlight() {
   const heads = all('main h2, main h3');
   const current =
@@ -132,7 +138,7 @@ if ($('#editor')) {
   const start = $('#start'),
     end = $('#end');
   const numbers = all('#editor + .sample .s4');
-  function update(event) {
+  const update = event => {
     if (+start.value >= +end.value) {
       if (event.target === start) start.value = +end.value - 100;
       else end.value = +start.value + 100;
@@ -145,7 +151,7 @@ if ($('#editor')) {
     $('.times strong').textContent = format(b - a) + ' selected';
     all('output').forEach((el, i) => (el.value = format(i ? b : a)));
     numbers.forEach((el, i) => (el.textContent = i ? b : a));
-  }
+  };
   start.oninput = end.oninput = update;
   update();
 }

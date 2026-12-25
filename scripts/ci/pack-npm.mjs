@@ -26,7 +26,7 @@ function pack(workspace) {
   if (pkg.name !== expected || pkg.version !== repo.version)
     throw Error('Unexpected package name or version in ' + workspace);
   const stage = mkdtempSync(join(tmpdir(), 'media-forge-source-'));
-  function files(cwd) {
+  function files(packageDir) {
     const [info] = JSON.parse(
       execFileSync(
         'npm',
@@ -39,7 +39,7 @@ function pack(workspace) {
           '--dry-run',
         ],
         {
-          cwd,
+          cwd: packageDir,
           stdio: ['ignore', 'pipe', 'inherit'],
           encoding: 'utf8',
         }
