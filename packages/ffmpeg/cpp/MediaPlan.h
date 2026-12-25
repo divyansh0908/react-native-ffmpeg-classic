@@ -17,9 +17,11 @@
 
 namespace rnff {
 using Args = std::vector<std::string>;
+// Only absolute, NUL-free local paths cross the command-building boundary.
 inline bool local(const std::string &s) {
   return !s.empty() && s.front() == '/' && s.find('\0') == std::string::npos;
 }
+// Reject directories and special files; media input must resolve to a regular file.
 inline bool regular(const std::string &s) {
   struct stat st{};
   return local(s) && stat(s.c_str(), &st) == 0 && S_ISREG(st.st_mode);
@@ -53,6 +55,7 @@ struct Output {
   }
 };
 
+// Translate bounded numeric instructions to internal FFmpeg arguments. Never accept caller-supplied filters or flags.
 inline Args plan(const std::string &input, const std::string &output,
                  const std::string &profile, const std::vector<double> &data) {
   using std::to_string;
@@ -70,6 +73,7 @@ inline Args plan(const std::string &input, const std::string &output,
       throw std::invalid_argument("Invalid edit parameter");
     return static_cast<int>(x);
   };
+  // Build separate audio/video chains while preserving typed edit order.
   std::string af, vf;
   auto append = [](std::string &chain, const std::string &filter) {
     if (!chain.empty()) chain += ",";
@@ -131,6 +135,7 @@ inline Args plan(const std::string &input, const std::string &output,
     }
   }
 
+  // The caller substitutes a private temporary output before execution.
   Args args{"-y","-nostdin","-v","info","-protocol_whitelist","file","-i",input,
             "-map_metadata","-1","-abort_on","empty_output"};
   if (video || image) {

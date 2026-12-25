@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Build the restricted host engine and validate typed edits and exclusive output publication.
+# Pass --reuse to test an already configured host build.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 HERE="$root/ffmpeg-build"

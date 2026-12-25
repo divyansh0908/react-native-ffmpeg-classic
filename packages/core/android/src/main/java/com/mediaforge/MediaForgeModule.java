@@ -10,17 +10,20 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 
+/** Native core: serializes media jobs, manages their lifetime and bridges results to JS. */
 public final class MediaForgeModule extends NativeMediaForgeSpec {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Map<Double, Job> jobs = new HashMap<>();
 
     MediaForgeModule(ReactApplicationContext context) { super(context); }
 
+    /** Per-session cancellation flag and passthrough edit parameters. */
     private static final class Job {
         volatile boolean cancelled;
         long start, end = Long.MAX_VALUE;
         boolean mute;
 
+        /** Validate the numeric bridge plan for native passthrough and thumbnail profiles. */
         void parse(String profile, ReadableArray edits) {
             boolean image = profile.equals("jpeg"), mp4 = profile.equals("mp4"), frame = false;
             if (!image && !mp4 && !profile.equals("m4a")) throw new IllegalArgumentException();
@@ -38,6 +41,7 @@ public final class MediaForgeModule extends NativeMediaForgeSpec {
             }
         }
 
+        /** The bridge uses milliseconds; Android media timestamps use microseconds. */
         static long time(double ms) {
             if (!(ms >= 0 && ms <= 86400000 && ms == Math.floor(ms)))
                 throw new IllegalArgumentException();
@@ -50,12 +54,14 @@ public final class MediaForgeModule extends NativeMediaForgeSpec {
         if (job != null) job.cancelled = true;
     }
 
+    /** Cancel outstanding jobs when the React Native runtime is destroyed. */
     @Override public synchronized void invalidate() {
         for (Job job : jobs.values()) job.cancelled = true;
         worker.shutdown();
         super.invalidate();
     }
 
+    /** Emit normalized progress; unavailable metrics are reported as zero. */
     private void progress(double id, long frames, long time, long bytes) {
         WritableMap event = Arguments.createMap();
         event.putDouble("sessionId", id);
@@ -87,6 +93,7 @@ public final class MediaForgeModule extends NativeMediaForgeSpec {
         void run(Job job, File file) throws Exception;
     }
 
+    /** Reserve the destination exclusively, run the job and delete only owned failed outputs. */
     private void submit(double id, String output, Promise promise, Operation operation) {
         if (jobs.containsKey(id)) {
             promise.reject("E_SESSION", "Duplicate session");
@@ -118,6 +125,7 @@ public final class MediaForgeModule extends NativeMediaForgeSpec {
         });
     }
 
+    /** Decode the closest available frame and write a JPEG, releasing the bitmap immediately. */
     private static void thumbnail(String input, File file, long time) throws IOException {
         MediaMetadataRetriever reader = new MediaMetadataRetriever();
         try (FileOutputStream stream = new FileOutputStream(file)) {
@@ -135,6 +143,7 @@ public final class MediaForgeModule extends NativeMediaForgeSpec {
         return format.containsKey(key) ? format.getInteger(key) : 0;
     }
 
+    /** Copy the first compatible H.264/AAC tracks without re-encoding. */
     private void mux(double id, String input, File output, boolean mp4, Job job) throws IOException {
         MediaExtractor source = new MediaExtractor();
         try {
@@ -165,6 +174,7 @@ public final class MediaForgeModule extends NativeMediaForgeSpec {
                 }
                 // Passthrough needs a decodable first sample. Keep audio on the same timeline.
                 if (job.start > 0) source.seekTo(job.start, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+                // Rebase selected streams to the first sample while preserving relative timestamps.
                 long base = source.getSampleTime();
                 ByteBuffer buffer = ByteBuffer.allocateDirect(Math.min(capacity, 64 << 20));
                 MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
@@ -201,6 +211,7 @@ public final class MediaForgeModule extends NativeMediaForgeSpec {
         } finally { source.release(); }
     }
 
+    /** Read track and container metadata on the serial media worker. */
     @Override public void probe(String path, Promise promise) {
         worker.execute(() -> {
             MediaExtractor source = new MediaExtractor();

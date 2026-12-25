@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Check repeated embedded commands, cancellation and global option resets against the host CLI.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root/ffmpeg-build"

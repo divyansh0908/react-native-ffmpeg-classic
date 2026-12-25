@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Usage: build-tools.sh <configured-build-dir> <stage-dir> <android|ios|host>
+# Compiles patched fftools objects into the embedded shared library and stages its C API.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)/patches/fftools"
 cd "$1"

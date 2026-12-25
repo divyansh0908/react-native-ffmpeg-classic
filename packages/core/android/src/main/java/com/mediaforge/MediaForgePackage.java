@@ -7,6 +7,7 @@ import com.facebook.react.module.model.ReactModuleInfo;
 import com.facebook.react.module.model.ReactModuleInfoProvider;
 import java.util.Collections;
 
+/** Registers the generated native core TurboModule for Android autolinking. */
 public final class MediaForgePackage extends BaseReactPackage {
     @Override public NativeModule getModule(String name, ReactApplicationContext context) {
         return MediaForgeModule.NAME.equals(name) ? new MediaForgeModule(context) : null;

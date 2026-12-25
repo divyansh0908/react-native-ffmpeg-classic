@@ -2,6 +2,7 @@
 #include "MFVideoEdits.hpp"
 #include "MFMP4.hpp"
 
+// Check every format description, including tracks that change format.
 static BOOL matchesCodec(AVAssetTrack *track, FourCharCode codec) {
   if (!track.formatDescriptions.count) return NO;
   for (id description in track.formatDescriptions) {
@@ -11,10 +12,12 @@ static BOOL matchesCodec(AVAssetTrack *track, FourCharCode codec) {
   return YES;
 }
 
+// Owns a single validated AVFoundation video composition and export.
 @implementation MFVideoExport {
   MFVideoEdits _edit;
 }
 
+// Convert Codegen numbers to the portable, bounded C++ edit parser.
 - (BOOL)parseVideo:(NSArray *)values count:(NSUInteger)count {
   double numbers[16]; // Sum of the six instructions including operands.
   if (!values || values.count > 16) return NO;
@@ -57,6 +60,7 @@ static BOOL matchesCodec(AVAssetTrack *track, FourCharCode codec) {
   return YES;
 }
 
+// Assemble the ordered timeline before configuring the reader and H.264/AAC writer.
 - (BOOL)writeInputs:(NSArray<NSString *> *)inputs to:(NSURL *)url
            progress:(void (^)(double))progress error:(NSError **)error {
   AVMutableComposition *timeline = [AVMutableComposition composition];
@@ -90,6 +94,7 @@ static BOOL matchesCodec(AVAssetTrack *track, FourCharCode codec) {
           preferredTrackID:kCMPersistentTrackID_Invalid];
     if ((audio != nil) != (sound != nil)) return NO;
 
+    // Intersect trims with the actual track range and preserve audio offsets.
     CMTimeRange range = src.timeRange;
     if (_edit.end) {
       CMTimeRange trim = CMTimeRangeFromTimeToTime(CMTimeMake(_edit.start, 1000),
@@ -121,6 +126,7 @@ static BOOL matchesCodec(AVAssetTrack *track, FourCharCode codec) {
   self.durationUs = CMTimeGetSeconds(cursor) * 1e6;
   if (self.cancelled) return NO;
 
+  // Decode the composition to pixel/audio samples; encode with explicit output settings.
   AVAssetReader *reader = [[AVAssetReader alloc] initWithAsset:timeline error:error];
   if (!reader) return NO;
   AVAssetWriter *writer = [[AVAssetWriter alloc] initWithURL:url fileType:AVFileTypeMPEG4 error:error];

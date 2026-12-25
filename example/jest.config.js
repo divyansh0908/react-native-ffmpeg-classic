@@ -1,3 +1,4 @@
+// Exercise the checked-out core sources with the React Native Jest preset.
 module.exports = {
   preset: '@react-native/jest-preset',
   moduleNameMapper: {

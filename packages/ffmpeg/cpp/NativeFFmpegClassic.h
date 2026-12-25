@@ -33,6 +33,7 @@ class NativeFFmpegClassic : public NativeFFmpegClassicCxxSpec<NativeFFmpegClassi
   AsyncPromise<std::string> probe(jsi::Runtime &rt, std::string path);
   void setLogLevel(jsi::Runtime &, int level);
  private:
+  // Jobs retain this state after module teardown; owner is accessed only with lock held.
   struct State {
     std::mutex lock;
     std::map<int, std::shared_ptr<std::atomic_bool>> jobs;

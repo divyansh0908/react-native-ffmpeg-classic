@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Consumer CLI: validate arguments and local prerequisites before starting a platform build.
 'use strict';
 
 const { spawnSync } = require('node:child_process');

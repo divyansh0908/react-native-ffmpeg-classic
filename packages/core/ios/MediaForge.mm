@@ -5,6 +5,7 @@
 
 #import "MFVideoExport.h"
 
+// Passthrough and thumbnail edits are deliberately narrower than re-encoding edits.
 @implementation MFJob
 - (BOOL)parse:(NSArray *)values profile:(NSString *)profile {
   BOOL image = [profile isEqual:@"jpeg"], video = [profile isEqual:@"mp4"];
@@ -30,6 +31,7 @@
 }
 @end
 
+// AVFoundation reports codec FourCCs rather than the public codec names.
 static FourCharCode subtype(AVAssetTrack *track) {
   CMFormatDescriptionRef f = (__bridge CMFormatDescriptionRef)track.formatDescriptions.firstObject;
   return f ? CMFormatDescriptionGetMediaSubType(f) : 0;
@@ -44,6 +46,7 @@ static NSString *codecName(FourCharCode code) {
   return [[NSString alloc] initWithBytes:&big length:4 encoding:NSISOLatin1StringEncoding];
 }
 
+// A serial queue owns media work; the synchronized registry allows cancellation from JS.
 @implementation MediaForge {
   NSMutableDictionary<NSNumber *, MFJob *> *_jobs;
   dispatch_queue_t _worker;
@@ -70,6 +73,7 @@ RCT_EXPORT_MODULE(NativeMediaForge)
   @synchronized (self) { _jobs[@(sid)].cancelled = YES; }
 }
 
+// React Native teardown requests cancellation without blocking on AVFoundation.
 - (void)invalidate {
   @synchronized (self) {
     for (MFJob *job in _jobs.allValues) job.cancelled = YES;
@@ -81,6 +85,7 @@ RCT_EXPORT_MODULE(NativeMediaForge)
       @"outTimeUs": @(us), @"totalSizeBytes": @(bytes), @"bitrateKbps": @0, @"speed": @0}];
 }
 
+// Render one JPEG or copy compatible tracks into an AVFoundation passthrough export.
 - (BOOL)render:(AVAsset *)asset target:(NSURL *)url profile:(NSString *)profile
            job:(MFJob *)job session:(double)sid error:(NSError **)error {
   CMTime start = CMTimeMake(job.startMs, 1000);
@@ -180,6 +185,7 @@ RCT_EXPORT_MODULE(NativeMediaForge)
   }];
 }
 
+// Register before enqueueing so even a queued session can be cancelled. Publish only on success.
 - (void)enqueue:(MFJob *)job session:(double)sid output:(NSString *)output profile:(NSString *)profile
         resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
          render:(BOOL (^)(NSURL *, NSError **))render {
@@ -218,6 +224,7 @@ RCT_EXPORT_MODULE(NativeMediaForge)
   });
 }
 
+// Convert AVFoundation media metadata into the shared JSON bridge representation.
 - (void)probe:(NSString *)path resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
   dispatch_async(_worker, ^{
     if (!path.isAbsolutePath) {

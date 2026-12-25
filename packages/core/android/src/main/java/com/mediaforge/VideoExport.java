@@ -24,12 +24,14 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 
+/** Media3 re-encoding pipeline. Instances belong to one export job only. */
 @androidx.media3.common.util.UnstableApi
 final class VideoExport {
     interface Progress {
         void report(long frames, long us, long bytes);
     }
 
+    // Time is in milliseconds, geometry in display pixels and bitrate in bits per second.
     private int start, end, width, height, cropWidth, cropHeight, x, y, turns;
     private int bitrate = 3_000_000;
     private boolean mute;
@@ -44,6 +46,7 @@ final class VideoExport {
         return (int) value;
     }
 
+    /** Parse the numeric plan defensively; reject duplicate instructions and out-of-range operands. */
     VideoExport(ReadableArray edits) {
         Set<Integer> seen = new HashSet<>();
         for (int i = 0; i < edits.size();) {
@@ -79,6 +82,7 @@ final class VideoExport {
         }
     }
 
+    /** Build effects in crop, clockwise rotation, then resize order. */
     private Effects effects(MediaFormat video) {
         List<Effect> list = new ArrayList<>();
         if (cropWidth != 0) {
@@ -100,6 +104,7 @@ final class VideoExport {
         return new Effects(Collections.emptyList(), list);
     }
 
+    /** Validate the source container/codecs, build its clipped item and report audio presence. */
     private boolean addInput(File file, List<EditedMediaItem> items) throws IOException {
         if (!file.isAbsolute() || !file.isFile()) throw new IOException("Expected local input");
         MediaMetadataRetriever metadata = new MediaMetadataRetriever();
@@ -141,6 +146,7 @@ final class VideoExport {
         } finally { source.release(); }
     }
 
+    /** Export the ordered composition and block the caller until completion or cancellation. */
     void run(Context context, ReadableArray inputs, File output, BooleanSupplier cancelled,
             Progress progress) throws Exception {
         if (inputs.size() < 1 || inputs.size() > 16 || (end != 0 && inputs.size() != 1))
@@ -160,6 +166,7 @@ final class VideoExport {
         HandlerThread thread = new HandlerThread("MediaForgeExport");
         thread.start();
         Handler handler = new Handler(thread.getLooper());
+        // Bridge the looper callbacks back to the module worker without blocking the looper.
         CompletableFuture<ExportResult> done = new CompletableFuture<>();
         try {
             handler.post(() -> {

@@ -2,12 +2,15 @@
 #include <cstddef>
 #include <cmath>
 
+// Portable native video edit decoder, also exercised by the host tests.
 struct MFVideoEdits {
+  // Zero end/dimensions mean no trim/resize; turns are clockwise quarter-turns.
   int start = 0, end = 0, width = 0, height = 0;
   int cropWidth = 0, cropHeight = 0, x = 0, y = 0;
   int turns = 0, bitrate = 3000000;
   bool mute = false;
 
+  // A variable-length stream of integer opcodes and their operands. See docs/CONTRIBUTING.md.
   bool parse(const double *values, size_t length, size_t count) {
     if (!count || count > 16) return false;
     size_t i = 0;
@@ -16,6 +19,7 @@ struct MFVideoEdits {
       double v = values[i++];
       return v >= low && v <= high && std::floor(v) == v ? int(v) : -1;
     };
+    // One bit per opcode rejects duplicate edits before starting an export.
     unsigned seen = 0;
     while (i < length) {
       int op = take(1, 17);

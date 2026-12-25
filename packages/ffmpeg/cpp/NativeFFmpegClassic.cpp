@@ -34,6 +34,7 @@ namespace facebook::react {
 
 namespace {
 
+// Escape library metadata and stream names for the JSON string returned through Codegen.
 std::string jsonEscape(const char *s) {
   std::string out;
   if (s == nullptr) {
@@ -91,6 +92,7 @@ struct Component {
   const char *name;
 };
 
+// A curated capability query, not an exhaustive list of every compiled component.
 constexpr Component kComponents[] = {
     {Kind::Decoder, "pcm_s16le"}, {Kind::Encoder, "pcm_s16le"},
     {Kind::Decoder, "flac"}, {Kind::Encoder, "flac"},
@@ -189,6 +191,7 @@ class Queue {
     }).detach();
   }
 };
+// Embedded fftools owns global CLI state and must run serially; probes use a separate FIFO.
 Queue commands, probes;
 using Clock = std::chrono::steady_clock;
 struct Session {
@@ -207,10 +210,12 @@ struct Session {
   }
 };
 std::mutex logLock;
+// The global FFmpeg log callback routes messages to the currently active command only.
 Session *active = nullptr;
 thread_local bool probing = false;
 std::atomic<int> verbosity{AV_LOG_INFO};
 
+// Buffer same-level messages to reduce the number of log events crossing the bridge.
 void logger(void *, int level, const char *format, va_list args) {
   if (probing || level > av_log_get_level()) return;
   std::lock_guard guard(logLock);
@@ -227,6 +232,7 @@ void logger(void *, int level, const char *format, va_list args) {
 int stopped(void *opaque) {
   return static_cast<Session*>(opaque)->stop->load();
 }
+// Throttle progress on the native worker before calling the React Native emitter.
 void report(void *opaque,double frame,double fps,double time,double size,double bitrate,double speed) {
   auto &s = *static_cast<Session*>(opaque);
   if (Clock::now()-s.lastProgress < std::chrono::milliseconds(250)) return;
@@ -234,6 +240,7 @@ void report(void *opaque,double frame,double fps,double time,double size,double 
   s.progress({s.id,frame,fps,time,size,bitrate,speed});
 }
 
+// Convert libavformat metadata to the public ProbeInfo JSON schema.
 std::string describe(AVFormatContext *file) {
   std::string json = "{\"format\":\"" + jsonEscape(file->iformat->name) +
     "\",\"durationUs\":" + (file->duration == AV_NOPTS_VALUE ? "null" : std::to_string(file->duration)) +
@@ -271,6 +278,7 @@ NativeFFmpegClassic::NativeFFmpegClassic(std::shared_ptr<CallInvoker> invoker)
   });
 }
 
+// Invalidate the owner without waiting for detached media work; queued jobs observe cancellation.
 NativeFFmpegClassic::~NativeFFmpegClassic() {
   std::lock_guard guard(state->lock);
   state->owner = nullptr;
@@ -285,6 +293,7 @@ void NativeFFmpegClassic::cancel(jsi::Runtime &,int id) {
 void NativeFFmpegClassic::setLogLevel(jsi::Runtime &,int level) {
   verbosity = level;
 }
+// Validate on entry, register cancellation, then execute the internal plan on the command FIFO.
 AsyncPromise<int> NativeFFmpegClassic::transform(
     jsi::Runtime &rt, int id, std::string input, std::string output,
     std::string profile, std::vector<double> edits) {
@@ -355,6 +364,7 @@ AsyncPromise<int> NativeFFmpegClassic::transform(
   return result;
 }
 
+// Inspect a local file on the probe FIFO, interrupting reads after runtime teardown.
 AsyncPromise<std::string> NativeFFmpegClassic::probe(jsi::Runtime &rt,std::string path) {
   AsyncPromise<std::string> result(rt,jsInvoker_);
   probes.submit([shared=state,result,path=std::move(path)]() mutable {

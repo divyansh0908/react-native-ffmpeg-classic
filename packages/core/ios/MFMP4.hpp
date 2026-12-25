@@ -4,6 +4,7 @@
 #include <cstdio>
 
 namespace mf {
+// ISO base media file box sizes and types use big-endian byte order.
 inline uint32_t read32(const unsigned char *p) {
   return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
 }

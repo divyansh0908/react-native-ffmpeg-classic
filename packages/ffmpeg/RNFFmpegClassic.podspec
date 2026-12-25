@@ -1,3 +1,4 @@
+# Optional plugin CocoaPods target; resolves locally built dynamic FFmpeg frameworks.
 require "json"
 require "fileutils"
 
