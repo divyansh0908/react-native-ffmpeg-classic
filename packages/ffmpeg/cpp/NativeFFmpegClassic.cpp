@@ -1,8 +1,13 @@
 #include "MediaPlan.h"
 #include "NativeFFmpegClassic.h"
 
+#include <chrono>
+#include <cmath>
 #include <cstdio>
+#include <deque>
+#include <functional>
 #include <string>
+#include <thread>
 
 // FFmpeg headers have no extern "C" guards of their own.
 extern "C" {
@@ -12,6 +17,17 @@ extern "C" {
 #include <libavutil/avutil.h>
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
+}
+
+#ifdef __ANDROID__
+#include <fbjni/fbjni.h>
+extern "C" {
+#include <libavcodec/jni.h>
+}
+#endif
+extern "C" {
+#include <libavutil/display.h>
+#include <libfftools/rnff.h>
 }
 
 namespace facebook::react {
@@ -139,23 +155,6 @@ std::string NativeFFmpegClassic::getBuildInfo(jsi::Runtime & /*rt*/) {
 }
 
 } // namespace facebook::react
-
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <functional>
-#include <thread>
-#include <cmath>
-#ifdef __ANDROID__
-#include <fbjni/fbjni.h>
-extern "C" {
-#include <libavcodec/jni.h>
-}
-#endif
-extern "C" {
-#include <libavutil/display.h>
-#include <libfftools/rnff.h>
-}
 
 namespace facebook::react {
 using LogRecord = NativeFFmpegClassicLogEvent<int, int, std::string>;
