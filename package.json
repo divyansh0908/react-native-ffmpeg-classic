@@ -12,9 +12,18 @@
     "test": "turbo run test",
     "pack:source": "node scripts/ci/pack-npm.mjs",
     "pack:npm": "turbo run pack:source",
-    "docs": "python3 docs/build.py && python3 docs/check.py"
+    "docs": "python3 docs/build.py && python3 docs/check.py",
+    "lint": "node example/node_modules/eslint/bin/eslint.js --resolve-plugins-relative-to example --max-warnings 0 --ignore-pattern '!.prettierrc.cjs' --ext .js,.cjs,.mjs,.ts,.tsx packages/core/src packages/core/tests packages/ffmpeg/src packages/ffmpeg/tests packages/ffmpeg/scripts packages/ffmpeg/react-native.config.js example/*.js example/*.ts example/*.tsx example/__tests__ scripts/ci docs/docs.js .eslintrc.cjs .prettierrc.cjs",
+    "lint:root": "npm run lint",
+    "typecheck": "npm --prefix example run typecheck",
+    "format": "node example/node_modules/prettier/bin-prettier.js --write \"packages/{core,ffmpeg}/{src,tests}/**/*.{ts,mjs}\" \"packages/ffmpeg/scripts/*.js\" packages/ffmpeg/react-native.config.js \"example/*.{ts,tsx,js}\" \"example/__tests__/**/*.{ts,tsx}\" \"scripts/ci/*.mjs\" docs/docs.js .eslintrc.cjs .prettierrc.cjs",
+    "format:check": "node example/node_modules/prettier/bin-prettier.js --check \"packages/{core,ffmpeg}/{src,tests}/**/*.{ts,mjs}\" \"packages/ffmpeg/scripts/*.js\" packages/ffmpeg/react-native.config.js \"example/*.{ts,tsx,js}\" \"example/__tests__/**/*.{ts,tsx}\" \"scripts/ci/*.mjs\" docs/docs.js .eslintrc.cjs .prettierrc.cjs"
   },
   "devDependencies": {
     "turbo": "2.11.17"
+  },
+  "engines": {
+    "node": "24.x",
+    "npm": "11.13.0"
   }
 }

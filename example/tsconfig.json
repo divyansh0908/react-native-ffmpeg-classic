@@ -1,11 +1,27 @@
 {
   "extends": "@react-native/typescript-config",
-  "include": ["**/*.ts", "**/*.tsx"],
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../packages/core/src/**/*.ts",
+    "../packages/ffmpeg/src/**/*.ts"
+  ],
   "compilerOptions": {
     "paths": {
-      "react-native-media-forge": ["../packages/core/src/index.ts"],
-      "react-native": ["./node_modules/react-native/types_generated/index.d.ts"]
-    }
+      "react-native-media-forge": [
+        "../packages/core/src/index.ts"
+      ],
+      "react-native": [
+        "./node_modules/react-native/types_generated/index.d.ts"
+      ]
+    },
+    "strict": true,
+    "noImplicitAny": true,
+    "noImplicitReturns": true,
+    "noImplicitThis": true
   },
-  "exclude": ["**/node_modules", "**/Pods"]
+  "exclude": [
+    "**/node_modules",
+    "**/Pods"
+  ]
 }
