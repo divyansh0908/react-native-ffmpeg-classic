@@ -1,6 +1,6 @@
 {
   "name": "react-native-media-forge",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "description": "Trim, crop, rotate, resize, compress and merge video, extract audio and save thumbnails in React Native with Media3 and AVFoundation, no FFmpeg needed. Guides and API reference: https://divyansh0908.github.io/react-native-ffmpeg-classic/",
   "keywords": [
     "react-native",

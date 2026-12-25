@@ -37,7 +37,7 @@ Use a native build or Expo development build. Expo Go cannot load this module. R
 ```install
 react-native-media-forge@alpha
 ```
-This guide covers `0.2.0-alpha.1`. To reproduce it exactly, replace `@alpha` with `@0.2.0-alpha.1`.
+This guide covers `0.2.0-alpha.2`. To reproduce it exactly, replace `@alpha` with `@0.2.0-alpha.2`.
 
 ## iOS
 ```sh
@@ -65,7 +65,7 @@ Expect `mp4`, `m4a` and `jpeg` in the native list. An empty FFmpeg list and `fal
 | Setup | Tested |
 | Android emulators | Android 15 and 17 with 16 KB memory pages, core only and with the plugin |
 | Reliability on Android 15 | Four jobs at once, repeated cancellation, expected failures and an export that continues in the background |
-| A new React Native 0.87.0 app | Core only, with the plugin for all four Android ABIs, and core only again after removing it. With 0.2.0-alpha.1 the plugin step needs the [workaround](troubleshooting.html#app-crashes-after-adding-the-plugin). |
+| A new React Native 0.87.0 app | Core only, with the plugin for all four Android ABIs, and core only again after removing it. With 0.2.0-alpha.1 the plugin step needs the [workaround](troubleshooting.html#app-crashes-after-adding-the-plugin); 0.2.0-alpha.2 fixes it. |
 | iOS simulator | Core only and with the plugin, Xcode 26 on macOS 26 |
 
 Physical phones and the plugin's iOS build command on your own Mac have not been tested yet. The [changelog](https://github.com/divyansh0908/react-native-ffmpeg-classic/blob/codex/media-forge-native-alpha/CHANGELOG.md) lists every test with its result.
@@ -345,7 +345,7 @@ npx react-native run-android
 ```
 The default covers arm64-v8a, armeabi-v7a, x86_64 and x86. To build only selected ABIs, append their names after android and configure Gradle for the same ABIs.
 
-> With 0.2.0-alpha.1, if you built the app before adding the plugin, run `rm -rf android/app/.cxx` before `run-android`. Otherwise the APK can ship without the FFmpeg libraries and crash at startup. See [App crashes after adding the plugin](troubleshooting.html#app-crashes-after-adding-the-plugin).
+> With 0.2.0-alpha.1, if you built the app before adding the plugin, run `rm -rf android/app/.cxx` before `run-android`. Otherwise the APK can ship without the FFmpeg libraries and crash at startup. 0.2.0-alpha.2 fixes this. See [App crashes after adding the plugin](troubleshooting.html#app-crashes-after-adding-the-plugin).
 
 ## Confirm registration
 ```ts
@@ -429,7 +429,7 @@ On Android with 0.2.0-alpha.1, adding the plugin to an app you have already buil
 rm -rf android/app/.cxx
 npx react-native run-android
 ```
-To check an APK, run `unzip -l app-release.apk | grep _rnff` and expect seven libraries for each ABI you build. The next alpha fixes this, so the extra step is only needed with 0.2.0-alpha.1.
+To check an APK, run `unzip -l app-release.apk | grep _rnff` and expect seven libraries for each ABI you build. 0.2.0-alpha.2 fixes this, so the extra step is only needed with 0.2.0-alpha.1.
 
 ## Unsupported recording
 Inspect the file with [`Media.probe`](api.html#media-probe). A .mp4 extension alone does not guarantee H.264. For HEVC, record or export an H.264 copy before processing. For audio edits in the plugin, supply PCM WAV or FLAC.

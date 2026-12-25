@@ -4,7 +4,7 @@ All notable changes to react-native-media-forge and
 react-native-media-forge-ffmpeg. Both packages share one version number.
 Each release lists the environments it was tested in.
 
-## Unreleased
+## 0.2.0-alpha.2 (2026-12-25)
 
 ### Added
 
@@ -16,13 +16,6 @@ Each release lists the environments it was tested in.
 
 ### Fixed
 
-- Both TypeScript entry points reject malformed/non-local file URIs,
-  repeated frame-selection edits and invalid callback options before
-  native dispatch. Session event handlers remain stable if the caller
-  changes their options object after starting a job.
-- Reject unknown probe engines and invalid non-integer FFmpeg log levels
-  before crossing the native boundary.
-
 - Android: adding the plugin to an app that was already built and then
   rebuilding gave an APK without the FFmpeg libraries, and the app crashed
   at startup with `couldn't find DSO to load: libswresample_rnff.so`.
@@ -30,6 +23,14 @@ Each release lists the environments it was tested in.
   library list from its earlier configure. The plugin now copies its
   libraries into the app's native library output itself. With
   0.2.0-alpha.1, delete `android/app/.cxx` after installing the plugin.
+- Both TypeScript entry points now check requests before any native call.
+  They reject file URIs with a host other than `localhost`, a query or a
+  fragment, more than one `frameAt` edit, unknown option keys and
+  callbacks that are not functions. Calls that passed such input now throw
+  synchronously. A session keeps the callbacks it started with, even if
+  the caller changes the options object afterwards.
+- `Media.probe` rejects unknown engines and `Media.setLogLevel` rejects
+  non-integer levels before crossing the native boundary.
 - The plugin's `notices.sh` output names the plugin version, the FFmpeg tag
   and commit, the fftools changes, the shared configure flags and the media
   components, and suggests a credit line. Before, it held only the license
@@ -37,30 +38,33 @@ Each release lists the environments it was tested in.
 
 ### Documentation
 
-- Shared the documentation banner with the root README and made the GitHub
-  repository link accessible from the mobile documentation header and menu.
-- Added repository-specific agent instructions, coding rules, strict
-  TypeScript checks and shared ESLint/Prettier checks to the development
-  workflow. Updated the API reference, contributor guide and examples to
-  describe local paths, callback ownership and session results.
-- The root README and migration guide install both packages from npm and
-  link the documentation site and npm pages.
+- The root README now holds the migration guide from
+  react-native-ffmpeg-classic, which replaces `SOURCE_ONLY_MIGRATION.md`,
+  installs both packages from npm and links the documentation site and npm
+  pages.
 - Both packages' npm descriptions and homepages point to the documentation
   site, and they gain keywords and an issues link. The READMEs now open with
   requirements, a quick start and a table of tasks linked to the guides. The
   root README adds a repository layout and a table of development commands.
+- The core package README no longer tells readers to install a plugin
+  "tarball".
+- The API reference, guides and package READMEs describe the accepted file
+  URIs, callback rules and session results.
+- Shared the documentation banner with the root README and made the GitHub
+  repository link accessible from the mobile documentation header and menu.
 - `npm run docs` builds the site and checks its links, assets, anchors and
   version. A Docs workflow runs the check when docs change.
-- The core package README published in 0.2.0-alpha.1 still tells readers to
-  install a plugin "tarball". The source README is fixed and ships with the
-  next alpha.
+- Added repository rules, agent instructions and a contributor guide to
+  the internals, and shared ESLint, Prettier and strict TypeScript checks
+  that CI now runs.
 
-### Tested since 0.2.0-alpha.1
+### Tested environments
 
-The example checks ran on code identical to the published 0.2.0-alpha.1
-packages, apart from READMEs and `notices.sh`. The clean app checks ran
-on the tarballs from `npm run pack:npm`, which also carry the Android
-packaging fix above.
+The device checks below ran before the stricter input checks above. The
+example checks ran on code identical to 0.2.0-alpha.1 apart from READMEs
+and `notices.sh`. The clean app checks ran on tarballs from
+`npm run pack:npm` that carried the Android packaging fix. The input
+checks are covered by the unit, contract and example Jest tests.
 
 | Check | Environment | Result |
 | --- | --- | --- |
@@ -68,6 +72,8 @@ packaging fix above.
 | Reliability checks (`android-reliability-test.sh`) | Same emulator, combined build | Passed |
 | Clean React Native 0.87.0 app (`consumer-app.sh`): core only, then with the plugin, then core only after removing it | Built for arm64-v8a, armeabi-v7a, x86_64 and x86 on Linux; each build launched on the same emulator | Passed. APKs of 55,200 KB, 72,604 KB and 55,200 KB; FFmpeg n9.1 reported only with the plugin |
 | The same steps with the published 0.2.0-alpha.1 plugin | Same | Failed: no FFmpeg libraries in the APK and a crash at startup, fixed above |
+| Unit, contract and example Jest tests, lint, strict typecheck, format and docs checks | Ubuntu 22.04.5 LTS, Node 24.17.0, npm 11.13.0, at the release commit | Passed |
+| `npm run pack:npm` and offline install of both tarballs (`verify-consumer.mjs`) | Same | Passed. 18 files in the core tarball and 34 in the plugin's, as in 0.2.0-alpha.1 |
 
 React Native 0.87 apps build with NDK 27.1.12297006, and the plugin builds
 FFmpeg with NDK 28.2.13676358, so both must be installed. Gradle
@@ -87,7 +93,9 @@ background, and recorded these expected failures. None left a file behind.
 | WAV into the mp4 profile | Rejects with `Required H.264 or AAC track missing` | Not applicable |
 | Merge of clips with and without audio | Rejects with `Mixed audio presence` | Not applicable |
 
-Not yet tested: HEVC recordings, insufficient storage and physical devices.
+Not yet tested: the stricter input checks on a device or simulator, an iOS
+build of this release, HEVC recordings, insufficient storage and physical
+devices.
 
 ## 0.2.0-alpha.1 (2026-12-24)
 
