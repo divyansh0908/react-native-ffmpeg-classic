@@ -16,6 +16,13 @@ Each release lists the environments it was tested in.
 
 ### Fixed
 
+- Both TypeScript entry points reject malformed/non-local file URIs,
+  repeated frame-selection edits and invalid callback options before
+  native dispatch. Session event handlers remain stable if the caller
+  changes their options object after starting a job.
+- Reject unknown probe engines and invalid non-integer FFmpeg log levels
+  before crossing the native boundary.
+
 - Android: adding the plugin to an app that was already built and then
   rebuilding gave an APK without the FFmpeg libraries, and the app crashed
   at startup with `couldn't find DSO to load: libswresample_rnff.so`.
@@ -30,6 +37,12 @@ Each release lists the environments it was tested in.
 
 ### Documentation
 
+- Shared the documentation banner with the root README and made the GitHub
+  repository link accessible from the mobile documentation header and menu.
+- Added repository-specific agent instructions, coding rules, strict
+  TypeScript checks and shared ESLint/Prettier checks to the development
+  workflow. Updated the API reference, contributor guide and examples to
+  describe local paths, callback ownership and session results.
 - The root README and migration guide install both packages from npm and
   link the documentation site and npm pages.
 - Both packages' npm descriptions and homepages point to the documentation
@@ -83,7 +96,7 @@ Published to npm under the `alpha` tag.
 ### Breaking changes
 
 - Replaces react-native-ffmpeg-classic. The 0.1 alphas depend on withdrawn
-  binary downloads. See [SOURCE_ONLY_MIGRATION.md](SOURCE_ONLY_MIGRATION.md).
+  binary downloads. See [migration guide](README.md#migrating-from-react-native-ffmpeg-classic).
 - Import from react-native-media-forge. Typed transform requests replace
   FFmpeg command strings. Raw FFmpeg commands are not part of the API.
 - Neither package ships native binaries.
