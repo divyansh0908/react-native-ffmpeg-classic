@@ -12,7 +12,7 @@ repo = 'https://github.com/divyansh0908/react-native-ffmpeg-classic'
 out = root.parent / 'dist' / 'docs'
 out.mkdir(parents=True, exist_ok=True)
 (out / '.nojekyll').touch()
-for asset in ('style.css', 'docs.js', 'scene.svg', 'mark.svg'):
+for asset in ('style.css', 'docs.js', 'scene.svg', 'banner.svg', 'mark.svg'):
     copyfile(root / asset, out / asset)
 # GitHub Pages lets browsers cache files for ten minutes. A stamp from the
 # sources makes every published change load matching scripts and styles.
@@ -75,6 +75,7 @@ COPY = ('<button class="copy" aria-label="Copy code">'
 
 
 def block(code, lang):
+    """Render a fenced sample with lightweight TypeScript highlighting."""
     clean = escape(code, quote=False)
     if lang in ('ts', 'tsx'):
         def paint(m):
@@ -108,10 +109,12 @@ def package(spec):
 
 
 def cells(row):
+    """Split table cells without treating escaped pipes as separators."""
     return [c.strip().replace('\\|', '|') for c in re.split(r'(?<!\\)\|', row.strip())[1:-1]]
 
 
 def table(rows):
+    """Render a documentation table, preserving the first row as headers."""
     html = ''
     for i, row in enumerate(r for r in rows if not re.fullmatch(r'\|(\s*:?-+:?\s*\|)+', r.strip())):
         cell = 'th' if i == 0 else 'td'
@@ -125,6 +128,7 @@ def table(rows):
 
 
 def article(body):
+    """Render page content and collect outline links and searchable sections."""
     parts, toc, ids, sections = [], [], set(), [['', '', []]]
     lines = iter(body.splitlines())
     for line in lines:
@@ -164,7 +168,7 @@ def article(body):
         elif line.startswith('!package '):
             parts.append(package(line[9:]))
         elif line == '!art':
-            parts.append('<div class="scene"><img src="scene.svg" alt="Layered mountains at sunset in a video editing timeline"><div class="track"><b></b></div></div><div class="cards"><a href="installation.html">Install Media Forge <span>→</span></a><a href="api.html">Explore the API <span>→</span></a></div>')
+            parts.append('<div class="scene"><img src="banner.svg" alt="Layered mountains at sunset in a video editing timeline"></div><div class="cards"><a href="installation.html">Install Media Forge <span>→</span></a><a href="api.html">Explore the API <span>→</span></a></div>')
         elif line == '!trim':
             parts.append("""<div id="editor"><div class="times"><label for="start">Start <output>1.0s</output></label><strong>5.0s selected</strong><label for="end">End <output>6.0s</output></label></div>
 <div class="timeline"><div class="selection"></div><input id="start" type="range" min="0" max="10000" step="100" value="1000"><input id="end" type="range" min="0" max="10000" step="100" value="6000"></div></div>""")
@@ -208,10 +212,10 @@ for i, (key, group, title, body, source) in enumerate(pages):
 <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">☰</button>
 <a class="brand" href="index.html"><img src="mark.svg" alt="">Media Forge</a><span class="tag">{version}</span>
 <button id="search" aria-label="Search docs"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search docs</span><kbd>Ctrl K</kbd></button>
-<a class="github" href="{repo}"{NEW_TAB} aria-label="GitHub repository, opens in a new tab">GitHub ↗</a>
+<a class="github" href="{repo}"{NEW_TAB} aria-label="GitHub repository, opens in a new tab"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.15 1.72 1.15 1 .72 2.62.99 3.26.75.1-.73.39-1.23.71-1.51-2.5-.29-5.12-1.25-5.12-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.31 3.09 1.15a10.7 10.7 0 0 1 5.63 0c2.15-1.46 3.09-1.15 3.09-1.15.62 1.55.23 2.7.12 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.41.35.77 1.03.77 2.08v3.06c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg><span>GitHub ↗</span></a>
 <button id="theme" aria-label="Toggle dark mode">☾</button></div></header>
 <div class="layout"><nav id="nav"><div class="tabs"><a class="{learn}" href="index.html">Learn</a><a class="{api}" href="api.html">API Reference</a></div>{nav}
-<h3>Resources</h3><a href="https://www.npmjs.com/package/react-native-media-forge"{NEW_TAB}>Core on npm ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge-ffmpeg"{NEW_TAB}>Plugin on npm ↗</a></nav>
+<h3>Resources</h3><a href="{repo}"{NEW_TAB}>GitHub ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge"{NEW_TAB}>Core on npm ↗</a><a href="https://www.npmjs.com/package/react-native-media-forge-ffmpeg"{NEW_TAB}>Plugin on npm ↗</a></nav>
 <main id="content"><div class="crumb">{crumb} <span>›</span> {group}</div><h1>{title}</h1>{content}
 <footer>{link(i-1,'← Previous')}{link(i+1,'Next →')}</footer></main>
 <div class="toc"><h3>On this page</h3>{toc}</div></div>

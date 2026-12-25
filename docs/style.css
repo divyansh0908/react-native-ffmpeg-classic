@@ -145,6 +145,11 @@ kbd {
   font-weight: 600;
   font-size: 14px;
 }
+.github svg {
+  display: none;
+  width: 22px;
+  height: 22px;
+}
 #theme,
 #menu {
   font-size: 22px;
@@ -295,69 +300,6 @@ p {
 .scene img {
   width: 100%;
   display: block;
-}
-.track {
-  height: 32px;
-  margin: 0 3% 14px;
-  background: repeating-linear-gradient(
-      90deg,
-      #baafff 0 2px,
-      transparent 2px 5px
-    )
-    center/100% 65% no-repeat;
-  clip-path: polygon(
-    0 37%,
-    4% 23%,
-    8% 43%,
-    13% 8%,
-    18% 28%,
-    25% 6%,
-    32% 35%,
-    39% 18%,
-    46% 38%,
-    55% 6%,
-    61% 31%,
-    68% 15%,
-    75% 32%,
-    83% 1%,
-    91% 34%,
-    96% 12%,
-    100% 40%,
-    100% 60%,
-    96% 88%,
-    91% 66%,
-    83% 99%,
-    75% 68%,
-    68% 85%,
-    61% 69%,
-    55% 94%,
-    46% 62%,
-    39% 82%,
-    32% 65%,
-    25% 94%,
-    18% 72%,
-    13% 92%,
-    8% 57%,
-    4% 77%,
-    0 63%
-  );
-}
-.scene:after {
-  content: "";
-  position: absolute;
-  left: 55%;
-  bottom: 7px;
-  width: 2px;
-  height: 45px;
-  background: #fff;
-}
-.scene:before {
-  content: "";
-  position: absolute;
-  left: calc(55% - 5px);
-  bottom: 48px;
-  border: 6px solid transparent;
-  border-top: 10px solid #fff;
 }
 .cards,
 footer {
@@ -763,34 +705,45 @@ td small {
     --bar: 59px;
   }
   .bar {
-    gap: 11px;
+    gap: 4px;
+    padding-inline: 12px;
   }
-  .layout,
-  .bar {
+  .layout {
     padding-inline: 5vw;
   }
   .layout {
     display: block;
   }
   .brand {
-    font-size: 18px;
+    font-size: 17px;
+    gap: 6px;
   }
   .brand img {
     width: 29px;
   }
-  .github,
+  .github span,
   .tag,
   #search span,
   kbd {
     display: none;
   }
+  #search,
+  .github,
+  #theme,
+  #menu {
+    display: flex;
+    flex: 0 0 36px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
   #search {
     width: auto;
     border: none;
     background: none;
-    padding: 5px;
   }
-  #menu {
+  .github svg {
     display: block;
   }
   nav {
@@ -821,16 +774,6 @@ td small {
   }
   .cards {
     gap: 8px;
-  }
-  .track {
-    height: 24px;
-    margin-bottom: 7px;
-  }
-  .scene:after {
-    height: 32px;
-  }
-  .scene:before {
-    bottom: 33px;
   }
   td,
   th {
