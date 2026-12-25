@@ -11,12 +11,16 @@ const cli = fileURLToPath(new URL('../scripts/cli.js', import.meta.url));
 test('doctor is offline and build forwards only supported ABIs and propagates failure', t => {
   const dir = mkdtempSync(join(tmpdir(), 'forge-cli-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const run = (...args) =>
-    spawnSync(process.execPath, [cli, ...args], {
+  const run = (...args) => {
+    const result = spawnSync(process.execPath, [cli, ...args], {
       cwd: dir,
       encoding: 'utf8',
       env: { PATH: dir, ANDROID_HOME: dir },
     });
+    // Distinguish a CLI exit code from an OS failure to launch the process.
+    assert.ifError(result.error);
+    return result;
+  };
   const stub = (name, body = 'exit 0') =>
     writeFileSync(join(dir, name), '#!/bin/sh\n' + body + '\n', {
       mode: 0o755,

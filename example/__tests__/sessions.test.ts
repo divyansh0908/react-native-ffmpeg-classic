@@ -99,3 +99,31 @@ test('partial listener setup is cleaned up', () => {
   ).toThrow('Subscription failed');
   expect(remove).toHaveBeenCalledTimes(1);
 });
+
+test('invalid callback options fail before native work', () => {
+  const callCount = (native.transform as jest.Mock).mock.calls.length;
+  for (const options of [
+    null,
+    { raw: '-y' },
+    { onProgress: 1 },
+    { onLog: true },
+  ]) {
+    expect(() => transform(request, options as never)).toThrow();
+  }
+  expect(native.transform).toHaveBeenCalledTimes(callCount);
+});
+
+test('direct plugin sessions retain the callback registered at dispatch', async () => {
+  const handleLog = jest.fn();
+  const replacement = jest.fn();
+  const options = { onLog: handleLog };
+  (native.onLog as jest.Mock).mockReturnValueOnce({ remove: jest.fn() });
+  (native.transform as jest.Mock).mockResolvedValueOnce(0);
+  const session = transform(request, options);
+  const listener = (native.onLog as jest.Mock).mock.calls.at(-1)?.[0];
+  options.onLog = replacement;
+  listener({ sessionId: session.id });
+  expect(handleLog).toHaveBeenCalledTimes(1);
+  expect(replacement).not.toHaveBeenCalled();
+  expect(await session.result).toEqual({ returnCode: 0, cancelled: false });
+});

@@ -218,3 +218,89 @@ test('invalid video requests never dispatch', () => {
     assert.throws(invalid);
   assert.equal(native.exportVideo.mock.callCount(), count);
 });
+
+test('native exports ignore plugin log callbacks', async () => {
+  const logSubscriptions = native.onLog.mock.callCount();
+  const onLog = mock.fn();
+  await Media.transform(request, { onLog }).result;
+  assert.equal(native.onLog.mock.callCount(), logSubscriptions);
+  assert.equal(onLog.mock.callCount(), 0);
+});
+
+test('session subscriptions are removed if native dispatch throws synchronously', () => {
+  const previous = native.remove.mock.callCount();
+  native.transform.mock.mockImplementationOnce(() => {
+    throw Error('dispatch failed');
+  });
+  assert.throws(
+    () => Media.transform(request, { onProgress: mock.fn() }),
+    /dispatch failed/
+  );
+  assert.equal(native.remove.mock.callCount(), previous + 1);
+});
+
+test('pipelines can branch without changing the original edit plan', async () => {
+  const base = Media.pipeline(input).trim(0, 500);
+  const small = base.resize(320, 240);
+  const rotated = base.rotate(90);
+  for (const [branch, edits] of [
+    [base, [1, 0, 500, 17, 3000000]],
+    [small, [1, 0, 500, 8, 320, 240, 17, 3000000]],
+    [rotated, [1, 0, 500, 10, 1, 17, 3000000]],
+  ]) {
+    const session = branch.export(output);
+    assert.deepEqual(native.exportVideo.mock.calls.at(-1).arguments[3], edits);
+    await session.result;
+  }
+});
+
+test('invalid options fail before dispatch or listener registration', () => {
+  const transformCount = native.transform.mock.callCount();
+  const exportCount = native.exportVideo.mock.callCount();
+  const subscriptionCount = native.onProgress.mock.callCount();
+  for (const options of [
+    null,
+    [],
+    { args: ['-y'] },
+    { onProgress: true },
+    { onLog: 'bad' },
+  ]) {
+    assert.throws(() => Media.transform(request, options));
+  }
+  assert.throws(() => video.compress(input, output, { onProgress: 42 }));
+  assert.equal(native.transform.mock.callCount(), transformCount);
+  assert.equal(native.exportVideo.mock.callCount(), exportCount);
+  assert.equal(native.onProgress.mock.callCount(), subscriptionCount);
+});
+
+test('sessions retain their original callbacks across options mutation and isolate concurrent events', async () => {
+  const firstProgress = mock.fn();
+  const secondProgress = mock.fn();
+  const replacement = mock.fn();
+  const options = { onProgress: firstProgress };
+  const first = Media.transform(request, options);
+  const emitFirst = native.onProgress.mock.calls.at(-1).arguments[0];
+  options.onProgress = replacement;
+  const second = Media.transform(request, { onProgress: secondProgress });
+  const emitSecond = native.onProgress.mock.calls.at(-1).arguments[0];
+  for (const listener of [emitFirst, emitSecond]) {
+    listener({ sessionId: first.id });
+    listener({ sessionId: second.id });
+  }
+  assert.equal(firstProgress.mock.callCount(), 1);
+  assert.equal(secondProgress.mock.callCount(), 1);
+  assert.equal(replacement.mock.callCount(), 0);
+  await Promise.all([first.result, second.result]);
+});
+
+test('unknown probe engines and invalid log levels do not cross the native boundary', async () => {
+  const count = native.probe.mock.callCount();
+  await assert.rejects(
+    Media.probe(input, 'unknown'),
+    /Unsupported probe engine/
+  );
+  assert.equal(native.probe.mock.callCount(), count);
+  for (const level of [NaN, Infinity, 1.5, 2147483648]) {
+    assert.throws(() => Media.setLogLevel(level), /integer FFmpeg log level/);
+  }
+});
