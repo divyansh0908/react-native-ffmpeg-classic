@@ -140,7 +140,7 @@ export default function App({ fixture, video, reliability: checks }: Props) {
       console.log('RNFF_ENGINE_OK');
       setMessage(
         'H.264 encode, crop, rotation, resize, merge, trim, mute, AAC extraction and JPEG export passed.' +
-          (plugin ? ' FLAC export also passed.' : ''),
+          (plugin ? ' FLAC export also passed.' : '')
       );
       if (checks) await runReliability();
     }
@@ -163,7 +163,9 @@ export default function App({ fixture, video, reliability: checks }: Props) {
         if (!alive) return;
         setMessage('Reliability: ' + name + '…');
         try {
-          console.log('RNFF_RELIABILITY ' + name + ' ' + JSON.stringify(await step()));
+          console.log(
+            'RNFF_RELIABILITY ' + name + ' ' + JSON.stringify(await step())
+          );
         } catch (error) {
           console.log('RNFF_RELIABILITY_ERROR ' + name + ': ' + String(error));
           setMessage('Reliability ' + name + ' failed: ' + String(error));

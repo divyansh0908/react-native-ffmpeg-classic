@@ -37,12 +37,12 @@ jest.mock('react-native-media-forge', () => ({
 test('runs native media operations without a plugin', async () => {
   await ReactTestRenderer.act(async () => {
     ReactTestRenderer.create(
-      <App fixture="/tmp/input.wav" video="/sample.mp4" />,
+      <App fixture="/tmp/input.wav" video="/sample.mp4" />
     );
   });
   expect(pipeline).toHaveBeenCalledTimes(1);
   expect(video.merge).toHaveBeenCalledTimes(1);
   expect(
-    (transform as jest.Mock).mock.calls.map(([request]) => request.profile),
+    (transform as jest.Mock).mock.calls.map(([request]) => request.profile)
   ).toEqual(['mp4', 'm4a', 'jpeg']);
 });

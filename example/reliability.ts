@@ -51,7 +51,7 @@ function track(start: (onProgress: (e: Progress) => void) => Session) {
       check(first === again, 'result settled twice');
       check(
         seen.every(e => e.sessionId === s.id),
-        'progress for another session',
+        'progress for another session'
       );
       return first;
     },
@@ -83,26 +83,26 @@ export async function concurrency(files: Files) {
           profile: 'mp4',
           edits: [{ type: 'trim', startMs: 0, endMs: 600 }],
         },
-        { onProgress },
-      ),
+        { onProgress }
+      )
     ),
     audio2s: track(onProgress =>
       transform(
         { input: video, output: out('audio.m4a'), profile: 'm4a' },
-        { onProgress },
-      ),
+        { onProgress }
+      )
     ),
     encode1s: track(onProgress =>
       pipeline(video)
         .trim(0, 1000)
         .compress({ preset: 'small' })
-        .export(out('encode.mp4'), { onProgress }),
+        .export(out('encode.mp4'), { onProgress })
     ),
     merge4s: track(onProgress =>
       videoApi.merge([video, video], out('merge.mp4'), {
         mute: true,
         onProgress,
-      }),
+      })
     ),
   };
   const limits = {
@@ -148,7 +148,7 @@ export async function cancellation(files: Files) {
     clearTimeout(timer);
     check(
       result.cancelled && result.returnCode === 255,
-      'cancel ' + i + ' returned ' + JSON.stringify(result),
+      'cancel ' + i + ' returned ' + JSON.stringify(result)
     );
     check(!(await exists(output)), 'cancel ' + i + ' left ' + output);
     runs.push(cancelAt < 0 ? 'before progress' : 'at ' + cancelAt + ' us');
@@ -158,7 +158,7 @@ export async function cancellation(files: Files) {
       input: video,
       output: prefix + '.cancelcopy' + i + '.mp4',
       profile: 'mp4',
-    }),
+    })
   );
   copies.forEach(copy => copy.cancel());
   const copied = await Promise.all(copies.map(copy => copy.result));
@@ -208,35 +208,52 @@ export async function failures(files: Files, plugin: boolean) {
         edits: [{ type: 'mute' }],
       }).result
     ).returnCode === 0,
-    'setup',
+    'setup'
   );
-  const cases: Record<string, () => Promise<{ how: string; leftOutput: boolean }>> = {
+  const cases: Record<
+    string,
+    () => Promise<{ how: string; leftOutput: boolean }>
+  > = {
     // The destination exists, so only its contents are checked (below).
-    'existing output (copy)': () => outcome(() => copy(video, taken, 'mp4'), ''),
+    'existing output (copy)': () =>
+      outcome(() => copy(video, taken, 'mp4'), ''),
     'existing output (encode)': () =>
-      outcome(() => pipeline(video).compress({ preset: 'small' }).export(taken), ''),
+      outcome(
+        () => pipeline(video).compress({ preset: 'small' }).export(taken),
+        ''
+      ),
     'missing input': () =>
-      outcome(() => copy(prefix + '.absent.mp4', out('a.mp4'), 'mp4'), out('a.mp4')),
+      outcome(
+        () => copy(prefix + '.absent.mp4', out('a.mp4'), 'mp4'),
+        out('a.mp4')
+      ),
     'corrupt input (copy)': () =>
       outcome(() => copy(corrupt, out('b.mp4'), 'mp4'), out('b.mp4')),
     'corrupt input (encode)': () =>
       outcome(
-        () => pipeline(corrupt).compress({ preset: 'small' }).export(out('c.mp4')),
-        out('c.mp4'),
+        () =>
+          pipeline(corrupt).compress({ preset: 'small' }).export(out('c.mp4')),
+        out('c.mp4')
       ),
     'truncated input (copy)': () =>
       outcome(() => copy(truncated, out('d.mp4'), 'mp4'), out('d.mp4')),
     'truncated input (encode)': () =>
       outcome(
-        () => pipeline(truncated).compress({ preset: 'small' }).export(out('e.mp4')),
-        out('e.mp4'),
+        () =>
+          pipeline(truncated)
+            .compress({ preset: 'small' })
+            .export(out('e.mp4')),
+        out('e.mp4')
       ),
     'no audio track (m4a)': () =>
       outcome(() => copy(silent, out('f.m4a'), 'm4a'), out('f.m4a')),
     'WAV into the mp4 profile': () =>
       outcome(() => copy(wav, out('g.mp4'), 'mp4'), out('g.mp4')),
     'merge with and without audio': () =>
-      outcome(() => videoApi.merge([video, silent], out('h.mp4')), out('h.mp4')),
+      outcome(
+        () => videoApi.merge([video, silent], out('h.mp4')),
+        out('h.mp4')
+      ),
   };
   if (plugin)
     cases['corrupt input (plugin flac)'] = () =>
@@ -247,7 +264,10 @@ export async function failures(files: Files, plugin: boolean) {
     try {
       result = await run();
     } catch (error) {
-      result = { how: 'threw: ' + String(error).slice(0, 160), leftOutput: false };
+      result = {
+        how: 'threw: ' + String(error).slice(0, 160),
+        leftOutput: false,
+      };
     }
     results[name] = result;
     check(result.how !== 'succeeded', name + ' succeeded');
@@ -255,7 +275,7 @@ export async function failures(files: Files, plugin: boolean) {
   }
   check(
     (await probe(taken)).streams.every(s => s.type === 'audio'),
-    'existing output was changed',
+    'existing output was changed'
   );
   return results;
 }
@@ -269,7 +289,10 @@ export async function background(files: Files, log: (line: string) => void) {
   const session = videoApi.merge(clips, output, { mute: true });
   log('RNFF_BACKGROUND_STARTED');
   const result = await session.result;
-  check(result.returnCode === 0, 'background export returned ' + result.returnCode);
+  check(
+    result.returnCode === 0,
+    'background export returned ' + result.returnCode
+  );
   const info = await probe(output);
   check((info.durationUs ?? 0) > 14_000_000, 'background export too short');
   return { ms: Date.now() - started, durationUs: info.durationUs };

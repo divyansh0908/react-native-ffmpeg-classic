@@ -47,14 +47,14 @@ test('ordered edits, cancellation and cleanup', async () => {
         { type: 'volume', gainDb: -3 },
       ],
     },
-    { onLog: callback },
+    { onLog: callback }
   );
   expect(native.transform).toHaveBeenCalledWith(
     s.id,
     '/tmp/a b.wav',
     request.output,
     request.profile,
-    [1, 10, 500, 2, -3],
+    [1, 10, 500, 2, -3]
   );
   const listener = (native.onLog as jest.Mock).mock.calls[0][0];
   listener({ sessionId: s.id + 1 });
@@ -70,7 +70,7 @@ test('rejection removes progress listener', async () => {
   (native.onProgress as jest.Mock).mockReturnValue({ remove });
   (native.transform as jest.Mock).mockRejectedValueOnce(Error('Output exists'));
   await expect(
-    transform(request, { onProgress: jest.fn() }).result,
+    transform(request, { onProgress: jest.fn() }).result
   ).rejects.toThrow();
   expect(remove).toHaveBeenCalledTimes(1);
 });
@@ -95,7 +95,7 @@ test('partial listener setup is cleaned up', () => {
     throw Error('Subscription failed');
   });
   expect(() =>
-    transform(request, { onLog: jest.fn(), onProgress: jest.fn() }),
+    transform(request, { onLog: jest.fn(), onProgress: jest.fn() })
   ).toThrow('Subscription failed');
   expect(remove).toHaveBeenCalledTimes(1);
 });

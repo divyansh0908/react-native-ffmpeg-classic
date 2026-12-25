@@ -1,5 +1,5 @@
-import type { TurboModule, CodegenTypes } from "react-native";
-import { TurboModuleRegistry } from "react-native";
+import type { TurboModule, CodegenTypes } from 'react-native';
+import { TurboModuleRegistry } from 'react-native';
 
 export type ProgressEvent = {
   sessionId: number;
@@ -29,4 +29,4 @@ export interface Spec extends TurboModule {
   readonly onProgress: CodegenTypes.EventEmitter<ProgressEvent>;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>("NativeMediaForge");
+export default TurboModuleRegistry.getEnforcing<Spec>('NativeMediaForge');
