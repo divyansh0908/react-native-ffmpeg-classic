@@ -5,14 +5,14 @@ thumbnails in React Native. Media Forge uses the platform's own media APIs:
 AndroidX Media3 on Android and AVFoundation on iOS. There is no FFmpeg and
 no native library to build yourself.
 
-**[Documentation](https://divyansh0908.github.io/react-native-ffmpeg-classic/)** ·
-[Installation](https://divyansh0908.github.io/react-native-ffmpeg-classic/installation.html) ·
-[Your first export](https://divyansh0908.github.io/react-native-ffmpeg-classic/first.html) ·
-[API reference](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html) ·
-[Troubleshooting](https://divyansh0908.github.io/react-native-ffmpeg-classic/troubleshooting.html)
+**[Documentation](https://divyansh0908.github.io/react-native-media-forge/)** ·
+[Installation](https://divyansh0908.github.io/react-native-media-forge/installation.html) ·
+[Your first export](https://divyansh0908.github.io/react-native-media-forge/first.html) ·
+[API reference](https://divyansh0908.github.io/react-native-media-forge/api.html) ·
+[Troubleshooting](https://divyansh0908.github.io/react-native-media-forge/troubleshooting.html)
 
 > **Alpha.** This release is for testing, and the API can change before 1.0.
-> [Report problems on GitHub](https://github.com/divyansh0908/react-native-ffmpeg-classic/issues).
+> [Report problems on GitHub](https://github.com/divyansh0908/react-native-media-forge/issues).
 
 ## Requirements
 
@@ -77,14 +77,14 @@ options throw synchronously; check the session result for native failures.
 
 | Task | API | Guide |
 | --- | --- | --- |
-| Several edits in one export | `Media.pipeline(input).trim().crop().rotate().resize().compress().export(output)` | [Edit and compress video](https://divyansh0908.github.io/react-native-ffmpeg-classic/video.html#compose-edits) |
-| One edit | `Media.video.trim`, `crop`, `rotate`, `resize`, `compress` | [API reference](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html#media-video-trim) |
-| Join clips | `Media.video.merge([first, second], output)` | [Join clips](https://divyansh0908.github.io/react-native-ffmpeg-classic/video.html#join-clips) |
-| Cut fast without re-encoding | `Media.transform({ input, output, profile: 'mp4', edits })` | [Media.transform](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html#media-transform) |
-| Save the soundtrack as M4A | `Media.extractAudio(input, output)` | [Extract AAC](https://divyansh0908.github.io/react-native-ffmpeg-classic/audio.html#extract-aac) |
-| Save a frame as JPEG | `Media.thumbnail(input, output, timeMs)` | [Save a JPEG](https://divyansh0908.github.io/react-native-ffmpeg-classic/audio.html#save-a-jpeg) |
-| Read duration, streams and codecs | `Media.probe(path)` | [Media.probe](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html#media-probe) |
-| Show progress and cancel | `onProgress`, `session.cancel()` | [Progress and cancellation](https://divyansh0908.github.io/react-native-ffmpeg-classic/sessions.html) |
+| Several edits in one export | `Media.pipeline(input).trim().crop().rotate().resize().compress().export(output)` | [Edit and compress video](https://divyansh0908.github.io/react-native-media-forge/video.html#compose-edits) |
+| One edit | `Media.video.trim`, `crop`, `rotate`, `resize`, `compress` | [API reference](https://divyansh0908.github.io/react-native-media-forge/api.html#media-video-trim) |
+| Join clips | `Media.video.merge([first, second], output)` | [Join clips](https://divyansh0908.github.io/react-native-media-forge/video.html#join-clips) |
+| Cut fast without re-encoding | `Media.transform({ input, output, profile: 'mp4', edits })` | [Media.transform](https://divyansh0908.github.io/react-native-media-forge/api.html#media-transform) |
+| Save the soundtrack as M4A | `Media.extractAudio(input, output)` | [Extract AAC](https://divyansh0908.github.io/react-native-media-forge/audio.html#extract-aac) |
+| Save a frame as JPEG | `Media.thumbnail(input, output, timeMs)` | [Save a JPEG](https://divyansh0908.github.io/react-native-media-forge/audio.html#save-a-jpeg) |
+| Read duration, streams and codecs | `Media.probe(path)` | [Media.probe](https://divyansh0908.github.io/react-native-media-forge/api.html#media-probe) |
+| Show progress and cancel | `onProgress`, `session.cancel()` | [Progress and cancellation](https://divyansh0908.github.io/react-native-media-forge/sessions.html) |
 
 Every export call returns a session right away: `{ id, cancel(), result }`.
 `result` resolves to `{ returnCode, cancelled }`, where `0` means success
@@ -94,7 +94,7 @@ and `255` means cancelled.
 
 - **Input:** H.264 video with optional AAC audio, the format most phones
   record. HEVC isn't supported in this alpha; see
-  [Unsupported recording](https://divyansh0908.github.io/react-native-ffmpeg-classic/troubleshooting.html#unsupported-recording).
+  [Unsupported recording](https://divyansh0908.github.io/react-native-media-forge/troubleshooting.html#unsupported-recording).
 - **Fast or exact cuts:** `Media.transform` with `mp4` or `m4a` copies the
   streams, so it is fast but cuts land on keyframes. `Media.pipeline` and
   `Media.video.*` re-encode and cut where you ask.
@@ -115,10 +115,10 @@ For WAV, FLAC, PNG, BMP and lossless AVI, add the optional
 [react-native-media-forge-ffmpeg](https://www.npmjs.com/package/react-native-media-forge-ffmpeg)
 plugin. It builds FFmpeg from source on your machine. Once it is installed,
 the same `Media` API sends those profiles to it. See the
-[plugin guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html).
+[plugin guide](https://divyansh0908.github.io/react-native-media-forge/plugin.html).
 
 ## License
 
 MIT. On Android the core uses AndroidX Media3, under the Apache License 2.0.
-[Licenses and limitations](https://divyansh0908.github.io/react-native-ffmpeg-classic/licensing.html)
+[Licenses and limitations](https://divyansh0908.github.io/react-native-media-forge/licensing.html)
 says what to include when you ship.

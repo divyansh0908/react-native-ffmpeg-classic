@@ -21,7 +21,7 @@ Preview with `python3 -m http.server 8080 --directory dist/docs`. The build uses
 
 ## Publish approved changes
 
-GitHub Pages serves the root of the gh-pages branch at https://divyansh0908.github.io/react-native-ffmpeg-classic/. Only the repository owner publishes, and only from a commit that has been reviewed and merged.
+GitHub Pages serves the root of the gh-pages branch at https://divyansh0908.github.io/react-native-media-forge/. Only the repository owner publishes, and only from a commit that has been reviewed and merged.
 
 1. Check out the merged commit and run `npm run docs`.
 2. Copy only the contents of dist/docs, including .nojekyll, into a clean worktree of gh-pages: `git worktree add ../gh-pages gh-pages`, remove its files, then copy dist/docs/. into it.

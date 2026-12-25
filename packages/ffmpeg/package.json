@@ -1,7 +1,7 @@
 {
   "name": "react-native-media-forge-ffmpeg",
   "version": "0.2.0-alpha.2",
-  "description": "Optional FFmpeg plugin for react-native-media-forge: WAV, FLAC, PNG, BMP and lossless AVI edits, built from source on your machine (LGPL 2.1+). Build guide and API reference: https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html",
+  "description": "Optional FFmpeg plugin for react-native-media-forge: WAV, FLAC, PNG, BMP and lossless AVI edits, built from source on your machine (LGPL 2.1+). Build guide and API reference: https://divyansh0908.github.io/react-native-media-forge/plugin.html",
   "keywords": [
     "react-native",
     "ffmpeg",
@@ -18,14 +18,14 @@
   "license": "MIT",
   "private": true,
   "author": "Media Forge contributors",
-  "homepage": "https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html",
+  "homepage": "https://divyansh0908.github.io/react-native-media-forge/plugin.html",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/divyansh0908/react-native-ffmpeg-classic.git",
+    "url": "git+https://github.com/divyansh0908/react-native-media-forge.git",
     "directory": "packages/ffmpeg"
   },
   "bugs": {
-    "url": "https://github.com/divyansh0908/react-native-ffmpeg-classic/issues"
+    "url": "https://github.com/divyansh0908/react-native-media-forge/issues"
   },
   "bin": {
     "media-forge-ffmpeg": "scripts/cli.js"

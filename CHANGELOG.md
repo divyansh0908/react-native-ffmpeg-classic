@@ -38,6 +38,10 @@ Each release lists the environments it was tested in.
 
 ### Documentation
 
+- The GitHub repository is renamed to react-native-media-forge, and the
+  documentation moves to https://divyansh0908.github.io/react-native-media-forge/.
+  Both packages' homepage, repository and issues links point to the new
+  name. The old documentation address no longer works.
 - The root README now holds the migration guide from
   react-native-ffmpeg-classic, which replaces `SOURCE_ONLY_MIGRATION.md`,
   installs both packages from npm and links the documentation site and npm
@@ -121,7 +125,7 @@ Published to npm under the `alpha` tag.
   avi-ffv1 profiles, built locally from FFmpeg n9.1 under LGPL 2.1 or later
   by the `media-forge-ffmpeg doctor` and `build` commands.
 - `Media.isFFmpegAvailable()` and `Media.probe(path, 'ffmpeg')`.
-- Documentation site at https://divyansh0908.github.io/react-native-ffmpeg-classic/.
+- Documentation site at https://divyansh0908.github.io/react-native-media-forge/.
 
 ### Tested environments
 
@@ -130,8 +134,8 @@ Published to npm under the `alpha` tag.
 | Both packages install together | Clean install from the public registry, plugin checksum verified | Passed |
 | Native core app | Android 15 and Android 17 emulators with 16 KB pages | Passed |
 | Combined app | Android 17 emulator with 16 KB pages | Passed |
-| Native and combined apps | iOS simulator on a GitHub macos-26 runner with Xcode 26, [run 51396069782](https://github.com/divyansh0908/react-native-ffmpeg-classic/actions/runs/51396069782) at cab02f1 | Passed |
-| Host tests with sanitizers | Ubuntu 24.04, [run 51398477410](https://github.com/divyansh0908/react-native-ffmpeg-classic/actions/runs/51398477410) at 13b5811 | Passed |
+| Native and combined apps | iOS simulator on a GitHub macos-26 runner with Xcode 26, [run 51396069782](https://github.com/divyansh0908/react-native-media-forge/actions/runs/51396069782) at cab02f1 | Passed |
+| Host tests with sanitizers | Ubuntu 24.04, [run 51398477410](https://github.com/divyansh0908/react-native-media-forge/actions/runs/51398477410) at 13b5811 | Passed |
 | Plugin build from the installed package | Android x86_64 from cached pinned source, seven libraries checked | Passed |
 | Existing app on a Mac | Reported working by a tester. Versions not yet recorded | Passed |
 

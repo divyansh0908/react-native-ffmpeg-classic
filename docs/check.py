@@ -75,7 +75,7 @@ def main():
         sys.exit(f'No pages in {site}. Run python3 docs/build.py first.')
     parsed = {path.name: parse(path) for path in pages}
     errors, remote = [], {}
-    repo = 'https://github.com/divyansh0908/react-native-ffmpeg-classic'
+    repo = 'https://github.com/divyansh0908/react-native-media-forge'
     for name, page in parsed.items():
         # Redirects have no shared header or navigation menu.
         if 'content' in page.ids:

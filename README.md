@@ -1,6 +1,6 @@
 # React Native Media Forge
 
-[![Media Forge – sunset landscape and video editing timeline](docs/banner.svg)](https://divyansh0908.github.io/react-native-ffmpeg-classic/)
+[![Media Forge – sunset landscape and video editing timeline](docs/banner.svg)](https://divyansh0908.github.io/react-native-media-forge/)
 
 Video, audio and image editing for React Native 0.87+ with the New
 Architecture. The native core trims, crops, rotates, resizes, compresses and
@@ -8,10 +8,10 @@ merges phone recordings with AndroidX Media3 and AVFoundation. An optional
 plugin adds FFmpeg for WAV, FLAC, PNG, BMP and lossless AVI, and you build it
 from source on your machine.
 
-**[Documentation](https://divyansh0908.github.io/react-native-ffmpeg-classic/)** ·
-[Installation](https://divyansh0908.github.io/react-native-ffmpeg-classic/installation.html) ·
-[API reference](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html) ·
-[Troubleshooting](https://divyansh0908.github.io/react-native-ffmpeg-classic/troubleshooting.html) ·
+**[Documentation](https://divyansh0908.github.io/react-native-media-forge/)** ·
+[Installation](https://divyansh0908.github.io/react-native-media-forge/installation.html) ·
+[API reference](https://divyansh0908.github.io/react-native-media-forge/api.html) ·
+[Troubleshooting](https://divyansh0908.github.io/react-native-media-forge/troubleshooting.html) ·
 [Changelog](CHANGELOG.md)
 
 > **Alpha.** Both packages are 0.2.0 alphas for testing, and the API can
@@ -47,26 +47,30 @@ const { returnCode, cancelled } = await session.result; // 0 = done, 255 = cance
 ```
 
 `input` and `output` are local paths in your app's storage, and `output`
-must be a new file. [Your first export](https://divyansh0908.github.io/react-native-ffmpeg-classic/first.html)
+must be a new file. [Your first export](https://divyansh0908.github.io/react-native-media-forge/first.html)
 walks through a complete screen, and the
 [core README](packages/core/README.md) lists every operation.
 
 To add the FFmpeg plugin, see its [README](packages/ffmpeg/README.md) or the
-[plugin guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html).
+[plugin guide](https://divyansh0908.github.io/react-native-media-forge/plugin.html).
 
 ## Documentation
 
 | Read | To |
 | --- | --- |
-| [Installation](https://divyansh0908.github.io/react-native-ffmpeg-classic/installation.html) | Check requirements, install and confirm the module is linked |
-| [Edit and compress video](https://divyansh0908.github.io/react-native-ffmpeg-classic/video.html) | Combine edits, pick a bitrate and join clips |
-| [Audio and thumbnails](https://divyansh0908.github.io/react-native-ffmpeg-classic/audio.html) | Save a soundtrack or a frame, and process audio and images with the plugin |
-| [Progress and cancellation](https://divyansh0908.github.io/react-native-ffmpeg-classic/sessions.html) | Track a job, cancel it and read the result |
-| [Optional FFmpeg plugin](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html) | Build FFmpeg for iOS and Android |
-| [Licenses and limitations](https://divyansh0908.github.io/react-native-ffmpeg-classic/licensing.html) | Know what to include when you ship, in plain language |
-| [Troubleshooting](https://divyansh0908.github.io/react-native-ffmpeg-classic/troubleshooting.html) | Fix a missing module, an unsupported recording or a bad path |
+| [Installation](https://divyansh0908.github.io/react-native-media-forge/installation.html) | Check requirements, install and confirm the module is linked |
+| [Edit and compress video](https://divyansh0908.github.io/react-native-media-forge/video.html) | Combine edits, pick a bitrate and join clips |
+| [Audio and thumbnails](https://divyansh0908.github.io/react-native-media-forge/audio.html) | Save a soundtrack or a frame, and process audio and images with the plugin |
+| [Progress and cancellation](https://divyansh0908.github.io/react-native-media-forge/sessions.html) | Track a job, cancel it and read the result |
+| [Optional FFmpeg plugin](https://divyansh0908.github.io/react-native-media-forge/plugin.html) | Build FFmpeg for iOS and Android |
+| [Licenses and limitations](https://divyansh0908.github.io/react-native-media-forge/licensing.html) | Know what to include when you ship, in plain language |
+| [Troubleshooting](https://divyansh0908.github.io/react-native-media-forge/troubleshooting.html) | Fix a missing module, an unsupported recording or a bad path |
 
 ## Migrating from react-native-ffmpeg-classic
+
+This repository was called `react-native-ffmpeg-classic` until the move to
+Media Forge. GitHub redirects the old repository links. The old
+documentation address does not redirect, so use the links above.
 
 The 0.1 alphas of `react-native-ffmpeg-classic` depend on withdrawn
 binaries and cannot complete a clean native build. Remove the old package
@@ -79,12 +83,12 @@ npm install --save-exact react-native-media-forge@alpha
 (cd ios && bundle exec pod install) # iOS only
 ```
 
-Replace raw FFmpeg commands with [typed edit requests](https://divyansh0908.github.io/react-native-ffmpeg-classic/api.html).
+Replace raw FFmpeg commands with [typed edit requests](https://divyansh0908.github.io/react-native-media-forge/api.html).
 Native MP4/M4A transforms copy compatible tracks, so passthrough trim
 boundaries depend on keyframes. Native thumbnails use JPEG.
 
 For WAV, FLAC, PNG, BMP and FFV1 AVI, install the optional plugin and follow
-the [plugin build guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html).
+the [plugin build guide](https://divyansh0908.github.io/react-native-media-forge/plugin.html).
 Rebuild the native app after changing either package. Check
 `Media.isFFmpegAvailable()` before using plugin profiles. Sessions use one
 engine; there is no automatic fallback or arbitrary FFmpeg command execution.
@@ -160,12 +164,12 @@ session lifecycle, native worker constraints and build pipeline.
 Record user-facing changes and tested environments in
 [CHANGELOG.md](CHANGELOG.md). Edit the documentation in [docs](docs/README.md)
 and run `npm run docs` before you push. Please
-[open an issue](https://github.com/divyansh0908/react-native-ffmpeg-classic/issues)
+[open an issue](https://github.com/divyansh0908/react-native-media-forge/issues)
 with a minimal example when something fails.
 
 ## License
 
 The React Native packages use the MIT license. The optional plugin builds
 FFmpeg under the LGPL 2.1 or later. Read
-[Licenses and limitations](https://divyansh0908.github.io/react-native-ffmpeg-classic/licensing.html)
+[Licenses and limitations](https://divyansh0908.github.io/react-native-media-forge/licensing.html)
 before you ship an app that includes it.

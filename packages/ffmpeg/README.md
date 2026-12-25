@@ -7,14 +7,14 @@ typed `Media` API, with no raw FFmpeg commands. The package ships source
 only: one command fetches FFmpeg n9.1 and builds it on your machine, under
 the LGPL 2.1 or later.
 
-**[Plugin guide](https://divyansh0908.github.io/react-native-ffmpeg-classic/plugin.html)** ·
-[API reference](https://divyansh0908.github.io/react-native-ffmpeg-classic/ffmpeg.html) ·
-[Licenses and limitations](https://divyansh0908.github.io/react-native-ffmpeg-classic/licensing.html) ·
-[Troubleshooting](https://divyansh0908.github.io/react-native-ffmpeg-classic/troubleshooting.html#ffmpeg-is-unavailable) ·
-[Full documentation](https://divyansh0908.github.io/react-native-ffmpeg-classic/)
+**[Plugin guide](https://divyansh0908.github.io/react-native-media-forge/plugin.html)** ·
+[API reference](https://divyansh0908.github.io/react-native-media-forge/ffmpeg.html) ·
+[Licenses and limitations](https://divyansh0908.github.io/react-native-media-forge/licensing.html) ·
+[Troubleshooting](https://divyansh0908.github.io/react-native-media-forge/troubleshooting.html#ffmpeg-is-unavailable) ·
+[Full documentation](https://divyansh0908.github.io/react-native-media-forge/)
 
 > **Alpha.** This release is for testing, and the API can change before 1.0.
-> [Report problems on GitHub](https://github.com/divyansh0908/react-native-ffmpeg-classic/issues).
+> [Report problems on GitHub](https://github.com/divyansh0908/react-native-media-forge/issues).
 
 ## Do you need it?
 
@@ -109,7 +109,7 @@ export async function toFlac(input: string, output: string) {
 ```
 
 More examples are in
-[Audio and thumbnails](https://divyansh0908.github.io/react-native-ffmpeg-classic/audio.html#convert-wav-to-flac).
+[Audio and thumbnails](https://divyansh0908.github.io/react-native-media-forge/audio.html#convert-wav-to-flac).
 
 ## Profiles and edits
 
@@ -148,7 +148,7 @@ More examples are in
 ## Shipping an app with the plugin
 
 FFmpeg's LGPL license asks three things of you. The
-[release checklist](https://divyansh0908.github.io/react-native-ffmpeg-classic/licensing.html#release-checklist)
+[release checklist](https://divyansh0908.github.io/react-native-media-forge/licensing.html#release-checklist)
 walks through them in plain language.
 
 1. **Credit FFmpeg** on your About or Licenses screen, and include the

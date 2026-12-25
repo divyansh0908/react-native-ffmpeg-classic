@@ -8,7 +8,7 @@ from shutil import copyfile
 
 root = Path(__file__).resolve().parent
 version = json.loads((root.parent / 'package.json').read_text())['version']
-repo = 'https://github.com/divyansh0908/react-native-ffmpeg-classic'
+repo = 'https://github.com/divyansh0908/react-native-media-forge'
 out = root.parent / 'dist' / 'docs'
 out.mkdir(parents=True, exist_ok=True)
 (out / '.nojekyll').touch()

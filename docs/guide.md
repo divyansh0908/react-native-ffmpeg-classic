@@ -68,7 +68,7 @@ Expect `mp4`, `m4a` and `jpeg` in the native list. An empty FFmpeg list and `fal
 | A new React Native 0.87.0 app | Core only, with the plugin for all four Android ABIs, and core only again after removing it. With 0.2.0-alpha.1 the plugin step needs the [workaround](troubleshooting.html#app-crashes-after-adding-the-plugin); 0.2.0-alpha.2 fixes it. |
 | iOS simulator | Core only and with the plugin, Xcode 26 on macOS 26 |
 
-Physical phones and the plugin's iOS build command on your own Mac have not been tested yet. The [changelog](https://github.com/divyansh0908/react-native-ffmpeg-classic/blob/codex/media-forge-native-alpha/CHANGELOG.md) lists every test with its result.
+Physical phones and the plugin's iOS build command on your own Mac have not been tested yet. The [changelog](https://github.com/divyansh0908/react-native-media-forge/blob/codex/media-forge-native-alpha/CHANGELOG.md) lists every test with its result.
 
 # first | Getting started | Your first export
 Turn a phone recording into a short, muted MP4. Use a local H.264 file at least five seconds long, with optional AAC audio.
@@ -193,7 +193,7 @@ Some missing features are deliberate. They keep the licensing simple and predict
 | --- | --- | --- |
 | Read or write H.264, HEVC or AAC with the plugin | The plugin leaves out codecs known for patent licensing. | Use the native core for phone recordings. |
 | Add x264, FDK AAC or other GPL or non-free FFmpeg add-ons | GPL parts would put your whole app under the GPL, and non-free parts can't be redistributed. | Use the native core's H.264 and AAC support. |
-| Link extra libraries into the plugin's FFmpeg | Each library brings its own license and duties. | Ask for a format through a [GitHub issue](https://github.com/divyansh0908/react-native-ffmpeg-classic/issues). |
+| Link extra libraries into the plugin's FFmpeg | Each library brings its own license and duties. | Ask for a format through a [GitHub issue](https://github.com/divyansh0908/react-native-media-forge/issues). |
 | Install FFmpeg without building it | The npm package ships FFmpeg build scripts, not FFmpeg itself. | Run the [plugin build](plugin.html) on your machine. |
 
 ## Release checklist
@@ -441,4 +441,4 @@ Use a full local path or a `file:///` or `file://localhost/` URI with no query o
 For keyframe-aligned cuts, passthrough trim can differ from the exact requested time. Try `Media.video.trim` to re-encode. If resizing fails, try a smaller even frame size. For unexpected file sizes, compare the requested bitrate with the source bitrate.
 
 ## Report a problem
-[Open a GitHub issue](https://github.com/divyansh0908/react-native-ffmpeg-classic/issues) with a minimal example. Remove private file paths and personal media from logs before sharing.
+[Open a GitHub issue](https://github.com/divyansh0908/react-native-media-forge/issues) with a minimal example. Remove private file paths and personal media from logs before sharing.
