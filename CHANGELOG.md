@@ -4,21 +4,50 @@ All notable changes to react-native-media-forge and
 react-native-media-forge-ffmpeg. Both packages share one version number.
 Each release lists the environments it was tested in.
 
-## Unreleased
+## 0.2.0-alpha.3 (2026-12-26)
+
+The first npm release since 0.2.0-alpha.1. It also ships every change listed
+under 0.2.0-alpha.2, which was never published.
 
 ### Changed
 
-- Split the example into presentation components, readable startup media
-  scenarios, a session lifetime hook and separate device reliability checks.
-  The automatic smoke-test launch and CI log protocol are unchanged.
-- Split both TypeScript packages into public entry points, transforms, metadata,
-  sessions, validation and edit encoders. Core video pipelines and optional
-  backend discovery now have their own modules. Profile allowlists name the
-  permitted opcodes; the numeric native bridge and public API are unchanged.
-- The example tests now assert successful completion, plugin execution,
-  failure reporting and cancellation on cleanup rather than only mock calls.
+- Both TypeScript packages are split into smaller modules: the entry point,
+  transforms, sessions, metadata, validation and the edit protocol. The core
+  also has its own modules for the video pipeline and for finding the
+  optional plugin. Each output profile now lists the edits it allows by
+  opcode. The public API and the numeric bridge to native code are
+  unchanged.
+- The edit protocol and validation files are identical in both packages, and
+  the contract test fails if they drift apart. The tarballs include the new
+  files: 25 files in the core (18 before) and 39 in the plugin (34 before).
+- The example app's startup smoke test and reliability checks move into
+  `example/src`, and `App.tsx` only draws the screen. The scenarios, their
+  limits and the CI log markers are unchanged. The example tests now check
+  a successful run with and without the plugin, a failed export, and that
+  stopping cancels the running session.
+
+### Documentation
+
+- `rules.md` now requires JSDoc on every type member and parameter, with
+  units, ranges, defaults and failure modes. Both Codegen specs document
+  each member to match.
+- The contributor guide describes the new module layout and why the two
+  packages keep separate copies of the protocol files.
+
+### Tested environments
+
+| Check | Environment | Result |
+| --- | --- | --- |
+| Unit, contract and example Jest tests, lint, strict typecheck, format and docs checks | Ubuntu 22.04.5 LTS, Node 24.17.0, npm 11.13.0, at the release commit and at each commit of the module split | Passed |
+| `npm run pack:npm` and offline install of both tarballs (`verify-consumer.mjs`) | Same | Passed. 25 files in the core tarball and 39 in the plugin's |
+
+Not yet tested: anything in this release on a device, emulator or
+simulator. The device checks under 0.2.0-alpha.2 ran before both its input
+checks and this module split.
 
 ## 0.2.0-alpha.2 (2026-12-25)
+
+Not published to npm. Its changes ship in 0.2.0-alpha.3.
 
 ### Added
 
