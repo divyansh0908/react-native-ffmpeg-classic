@@ -1,0 +1,68 @@
+{
+  "name": "react-native-media-forge",
+  "version": "0.2.0-alpha.3",
+  "description": "Trim, crop, rotate, resize, compress and merge video, extract audio and save thumbnails in React Native with Media3 and AVFoundation, no FFmpeg needed. Guides and API reference: https://divyansh0908.github.io/react-native-media-forge/",
+  "keywords": [
+    "react-native",
+    "video",
+    "video-editing",
+    "video-compression",
+    "trim",
+    "crop",
+    "merge",
+    "thumbnail",
+    "audio",
+    "media3",
+    "avfoundation",
+    "turbomodule",
+    "new-architecture"
+  ],
+  "license": "MIT",
+  "private": true,
+  "author": "Media Forge contributors",
+  "homepage": "https://divyansh0908.github.io/react-native-media-forge/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/divyansh0908/react-native-media-forge.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/divyansh0908/react-native-media-forge/issues"
+  },
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "source": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "README.md",
+    "LICENSE",
+    "src",
+    "android/build.gradle",
+    "android/src/main",
+    "ios",
+    "*.podspec"
+  ],
+  "peerDependencies": {
+    "react": "*",
+    "react-native": ">=0.87.0"
+  },
+  "codegenConfig": {
+    "name": "MediaForgeSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.mediaforge"
+    }
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

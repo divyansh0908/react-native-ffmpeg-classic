@@ -1,82 +1,54 @@
-/**
- * Build check: the pure C++ TurboModule loads, every FFmpeg library links, and
- * the build holds the components the package promises.
- *
- * @format
- */
-
-import { useMemo } from 'react';
-import { ScrollView, StatusBar, StyleSheet, Text, useColorScheme } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { getBuildInfo, type BuildInfo } from 'react-native-ffmpeg-classic';
-
-type Result = { ok: true; info: BuildInfo } | { ok: false; error: string };
-
-function readBuildInfo(): Result {
-  try {
-    const info = getBuildInfo();
-    // CI greps device logs for these lines. The configure line goes on a line
-    // of its own: it is long, and the iOS log can cut long lines short.
-    const { configuration, ...rest } = info;
-    console.log('RNFF_BUILD_INFO ' + JSON.stringify(rest));
-    console.log('RNFF_CONFIGURATION ' + configuration);
-    return { ok: true, info };
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    console.log('RNFF_BUILD_INFO_ERROR ' + error);
-    return { ok: false, error };
-  }
-}
-
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-  const result = useMemo(readBuildInfo, []);
-  const color = { color: isDarkMode ? '#fff' : '#000' };
-
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <SafeAreaView style={styles.container}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={[styles.title, color]}>react-native-ffmpeg-classic</Text>
-          {result.ok ? (
-            <>
-              <Text testID="license" style={[styles.big, color]}>
-                {result.info.license}
-              </Text>
-              <Text testID="version" style={color}>
-                FFmpeg {result.info.ffmpegVersion}
-              </Text>
-              <Text style={[styles.mono, color]}>
-                {Object.entries(result.info.libraries)
-                  .map(([name, lib]) => `lib${name} ${lib.version}: ${lib.license}`)
-                  .join('\n')}
-              </Text>
-              <Text style={[styles.mono, color]}>
-                {Object.entries(result.info.components)
-                  .map(([name, present]) => `${present ? 'yes' : 'NO '}  ${name}`)
-                  .join('\n')}
-              </Text>
-              <Text style={[styles.mono, color]}>{result.info.configuration}</Text>
-            </>
-          ) : (
-            <Text testID="error" style={styles.error}>
-              {result.error}
-            </Text>
-          )}
-        </ScrollView>
-      </SafeAreaView>
-    </SafeAreaProvider>
-  );
-}
+import { ScrollView, StyleSheet } from 'react-native';
+import { isFFmpegAvailable } from 'react-native-media-forge';
+import { EngineHeader } from './src/components/EngineHeader';
+import { SmokeStatus } from './src/components/SmokeStatus';
+import { ThumbnailPreview } from './src/components/ThumbnailPreview';
+import { useSmokeTest } from './src/smoke/useSmokeTest';
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: 20, gap: 12 },
-  title: { fontSize: 20, fontWeight: '600' },
-  big: { fontSize: 18 },
-  mono: { fontFamily: 'monospace', fontSize: 11 },
-  error: { color: '#c00', fontSize: 16 },
+  page: {
+    flexGrow: 1,
+    padding: 28,
+    paddingTop: 88,
+    backgroundColor: '#101923',
+  },
 });
 
-export default App;
+type TAppProps = {
+  /** Absolute path to the synthetic WAV fixture supplied by the native launcher. */
+  fixture: string;
+  /** Enable device reliability scenarios after startup; defaults to false. */
+  reliability?: boolean;
+  /** Absolute path to the two-second synthetic MP4 fixture. */
+  video: string;
+};
+
+/**
+ * App
+ * -----------------------------------------------------------------------------
+ * Displays the startup smoke test for the native-supplied WAV and MP4 fixtures.
+ * All media work runs outside the presentation components.
+ *
+ * @param props - Native launcher inputs; see TAppProps for field contracts.
+ */
+export default function App({
+  fixture,
+  reliability = false,
+  video,
+}: TAppProps) {
+  const hasPlugin = isFFmpegAvailable();
+  const { message, preview } = useSmokeTest({
+    fixture,
+    hasPlugin,
+    reliability,
+    video,
+  });
+
+  return (
+    <ScrollView contentContainerStyle={styles.page}>
+      <EngineHeader hasPlugin={hasPlugin} />
+      <SmokeStatus message={message} />
+      {preview ? <ThumbnailPreview uri={preview} /> : null}
+    </ScrollView>
+  );
+}

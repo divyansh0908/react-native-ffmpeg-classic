@@ -1,0 +1,96 @@
+{
+  "name": "react-native-media-forge-ffmpeg",
+  "version": "0.2.0-alpha.3",
+  "description": "Optional FFmpeg plugin for react-native-media-forge: WAV, FLAC, PNG, BMP and lossless AVI edits, built from source on your machine (LGPL 2.1+). Build guide and API reference: https://divyansh0908.github.io/react-native-media-forge/plugin.html",
+  "keywords": [
+    "react-native",
+    "ffmpeg",
+    "audio",
+    "flac",
+    "wav",
+    "image",
+    "png",
+    "ffv1",
+    "lgpl",
+    "turbomodule",
+    "react-native-media-forge"
+  ],
+  "license": "MIT",
+  "private": true,
+  "author": "Media Forge contributors",
+  "homepage": "https://divyansh0908.github.io/react-native-media-forge/plugin.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/divyansh0908/react-native-media-forge.git",
+    "directory": "packages/ffmpeg"
+  },
+  "bugs": {
+    "url": "https://github.com/divyansh0908/react-native-media-forge/issues"
+  },
+  "bin": {
+    "media-forge-ffmpeg": "scripts/cli.js"
+  },
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "source": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "src",
+    "cpp",
+    "android/CMakeLists.txt",
+    "android/prebuilt.cmake",
+    "ios/*.h",
+    "ios/*.mm",
+    "RNFFmpegClassic.podspec",
+    "react-native.config.js",
+    "scripts/env.sh",
+    "scripts/cli.js",
+    "ffmpeg-build/versions.env",
+    "ffmpeg-build/notices.sh",
+    "ffmpeg-build/variants/restricted.flags",
+    "ffmpeg-build/lib/common.sh",
+    "ffmpeg-build/lib/toolchain.sh",
+    "ffmpeg-build/patches/fftools/*.py",
+    "ffmpeg-build/patches/fftools/*.h",
+    "ffmpeg-build/patches/fftools/*.mk",
+    "ffmpeg-build/build-tools.sh",
+    "ffmpeg-build/build-android.sh",
+    "ffmpeg-build/build-ios.sh",
+    "ffmpeg-build/package-xcframeworks.sh",
+    "ffmpeg-build/local-ios.sh",
+    "ffmpeg-build/license-gate.sh",
+    "ffmpeg-build/check-android-elf.sh",
+    "ffmpeg-build/codec-policy.py",
+    "ffmpeg-build/lib/privacy.py"
+  ],
+  "peerDependencies": {
+    "react": "*",
+    "react-native": ">=0.87.0"
+  },
+  "codegenConfig": {
+    "name": "RNFFmpegClassicSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.ffmpegclassic"
+    },
+    "ios": {
+      "modules": {
+        "NativeFFmpegClassic": {
+          "className": "FFmpegClassicModuleProvider"
+        }
+      }
+    }
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

@@ -1,5 +1,13 @@
 pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
 plugins { id("com.facebook.react.settings") }
+// RN's autolinking cache tracks lockfiles, but misses changes to the engine flag.
+def mode = System.getenv("MEDIA_FORGE_FFMPEG") == "1" ? "combined" : "native"
+def marker = file("build/media-forge-mode")
+if (!marker.exists() || marker.text != mode) {
+    file("build/generated/autolinking/autolinking.json").delete()
+    marker.parentFile.mkdirs()
+    marker.text = mode
+}
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
 rootProject.name = 'com.ffmpegclassic.example'
 include ':app'

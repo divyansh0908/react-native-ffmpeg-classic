@@ -2,10 +2,9 @@ name: Android
 
 on:
   push:
-    branches: ['**']   # tags go through release.yml, which calls this workflow
+    branches: ['**']
   pull_request:
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
@@ -15,87 +14,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ffmpeg:
-    name: FFmpeg ${{ matrix.abi }}
+  app:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        abi: [arm64-v8a, armeabi-v7a, x86_64, x86]
+        engine: [native, combined]
     steps:
-      - uses: actions/checkout@v7
+      - name: Enable optional FFmpeg backend
+        if: matrix.engine == 'combined'
+        run: echo "MEDIA_FORGE_FFMPEG=1" >> "$GITHUB_ENV"
 
-      - name: Install build tools
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends nasm ninja-build pkg-config
-
-      - name: Install the Android NDK
-        run: |
-          source ffmpeg-build/versions.env
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" > /dev/null
-
-      - name: Build external libraries and FFmpeg
-        run: ffmpeg-build/build-android.sh ${{ matrix.abi }}
-
-      # tar keeps the layout and file modes that the artifact upload would drop.
-      - name: Pack
-        run: tar -cf ffmpeg-android-${{ matrix.abi }}.tar prebuilt/android/${{ matrix.abi }} prebuilt/symbols/android/${{ matrix.abi }}
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ffmpeg-android-${{ matrix.abi }}
-          path: ffmpeg-android-${{ matrix.abi }}.tar
-          retention-days: 7
-
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: logs-android-${{ matrix.abi }}
-          path: |
-            ffmpeg-build/.work/android/${{ matrix.abi }}/ext-build/*.log
-            ffmpeg-build/.work/android/${{ matrix.abi }}/build/*.log
-            ffmpeg-build/.work/android/${{ matrix.abi }}/build/ffbuild/config.log
-          if-no-files-found: ignore
-
-  package:
-    needs: ffmpeg
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install the Android NDK (notices.sh reads its cpufeatures license)
-        run: |
-          source ffmpeg-build/versions.env
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" > /dev/null
-
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: ffmpeg-android-*
-          merge-multiple: true
-
-      - name: Unpack
-        run: for t in ffmpeg-android-*.tar; do tar -xf "$t"; done
-
-      - name: Package, notices
-        run: |
-          ffmpeg-build/package.sh android
-          ffmpeg-build/notices.sh
-          ls -l dist
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: android-dist
-          path: dist/
-          retention-days: 14
-
-  app:
-    needs: package
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
@@ -104,34 +34,39 @@ jobs:
 
       - name: Install the Android NDK
         run: |
-          source ffmpeg-build/versions.env
+          source packages/ffmpeg/ffmpeg-build/versions.env
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" > /dev/null
 
-      - uses: actions/download-artifact@v8
-        with:
-          name: android-dist
-          path: dist
-
-      # Use the release archive itself, through RNFF_PREBUILT_DIR, the path an
-      # app developer takes to bring their own build.
-      - name: Unpack the release archive
+      - name: Compile restricted libraries on this runner
+        if: matrix.engine == 'combined'
+        working-directory: packages/ffmpeg
         run: |
-          mkdir -p "$RUNNER_TEMP/rnff"
-          unzip -q dist/android-full.zip -d "$RUNNER_TEMP/rnff"
-          ls "$RUNNER_TEMP/rnff/android"
+          sudo apt-get update
+          sudo apt-get install -y nasm pkg-config
+          bash ffmpeg-build/build-android.sh
 
       - name: Install example JS dependencies
         working-directory: example
         run: npm ci
 
+      - name: Check TypeScript and session behavior
+        working-directory: example
+        run: |
+          ./node_modules/.bin/tsc --noEmit
+          ./node_modules/.bin/jest --runInBand
+
       - name: Build example app (release, all four ABIs)
         working-directory: example/android
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          RNFF_PREBUILT_DIR="$RUNNER_TEMP/rnff" ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon
           apk=app/build/outputs/apk/release/app-release.apk
           ls -l "$apk"
-          unzip -lv "$apk" 'lib/*/libav*' 'lib/*/libsw*' | awk 'NR > 3 && $8 ~ /^lib\// { printf "%-40s %8.2f MB in the APK, %8.2f MB installed\n", $8, $3 / 1048576, $1 / 1048576 }'
+          if unzip -Z1 "$apk" | grep -E '^lib/[^/]+/libavcodec[^/]*[.]so$'; then
+            test "${MEDIA_FORGE_FFMPEG:-0}" = 1
+          else
+            test "${MEDIA_FORGE_FFMPEG:-0}" = 0
+          fi
 
       - name: Enable KVM
         run: |
@@ -149,17 +84,10 @@ jobs:
             "$AGENT_TOOLSDIRECTORY/CodeQL" "$ANDROID_HOME/ndk"
           df -h /
 
-      - name: Start emulator (API 37, 16 KB pages)
-        run: scripts/ci/start-android-emulator.sh
+      - name: Start emulator (API 35, 16 KB pages)
+        run: scripts/ci/start-android-emulator.sh "system-images;android-35;google_apis_ps16k;x86_64"
 
-      - name: Run in emulator and check the build info
+      - name: Run in emulator and verify media transforms
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           scripts/ci/android-smoke-test.sh example/android/app/build/outputs/apk/release/app-release.apk
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: android-app-logs
-          path: ci-artifacts/
-          if-no-files-found: ignore
