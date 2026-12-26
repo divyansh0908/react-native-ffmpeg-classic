@@ -36,7 +36,9 @@ const hooks = registerHooks({
         url: 'data:text/javascript,export const TurboModuleRegistry=globalThis.mediaRegistry',
       };
     return next(
-      ['./edits', './NativeMediaForge'].includes(name) ? name + '.ts' : name,
+      name.startsWith('./') && context.parentURL?.includes('/src/')
+        ? name + '.ts'
+        : name,
       context
     );
   },
@@ -303,4 +305,28 @@ test('unknown probe engines and invalid log levels do not cross the native bound
   for (const level of [NaN, Infinity, 1.5, 2147483648]) {
     assert.throws(() => Media.setLogLevel(level), /integer FFmpeg log level/);
   }
+});
+
+test('public namespace retains the documented operations after moving modules', () => {
+  assert.deepEqual(Object.keys(Media).sort(), [
+    'capabilities',
+    'extractAudio',
+    'getBuildInfo',
+    'isFFmpegAvailable',
+    'pipeline',
+    'probe',
+    'setLogLevel',
+    'thumbnail',
+    'transform',
+    'video',
+  ]);
+  assert.deepEqual(Object.keys(Media.video).sort(), [
+    'compress',
+    'crop',
+    'merge',
+    'presets',
+    'resize',
+    'rotate',
+    'trim',
+  ]);
 });

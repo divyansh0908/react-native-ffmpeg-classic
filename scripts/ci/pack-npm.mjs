@@ -58,6 +58,11 @@ function pack(workspace) {
       ...pkg.files.filter(f => f.includes('.') && !f.includes('*')),
       'src/index.ts',
       'src/edits.ts',
+      'src/editProtocol.ts',
+      'src/metadata.ts',
+      'src/session.ts',
+      'src/transform.ts',
+      'src/validation.ts',
       'LICENSE',
       'README.md',
       ...(ffmpeg
@@ -74,6 +79,8 @@ function pack(workspace) {
           ]
         : [
             'src/NativeMediaForge.ts',
+            'src/backend.ts',
+            'src/video.ts',
             'android/src/main/AndroidManifest.xml',
             'android/src/main/java/com/mediaforge/MediaForgePackage.java',
             'android/src/main/java/com/mediaforge/MediaForgeModule.java',

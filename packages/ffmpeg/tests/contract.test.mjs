@@ -1,7 +1,35 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encode } from '../src/edits.ts';
-import { encode as route } from '../../core/src/edits.ts';
+import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+
+const hooks = registerHooks({
+  resolve(name, context, next) {
+    return next(
+      name.startsWith('./') && context.parentURL?.includes('/src/')
+        ? name + '.ts'
+        : name,
+      context
+    );
+  },
+});
+const { encode } = await import('../src/edits.ts');
+const { encode: route } = await import('../../core/src/edits.ts');
+hooks.deregister();
+
+test('independently published edit protocol and validation sources stay in sync', () => {
+  for (const file of ['editProtocol.ts', 'validation.ts']) {
+    const plugin = readFileSync(
+      new URL('../src/' + file, import.meta.url),
+      'utf8'
+    );
+    const core = readFileSync(
+      new URL('../../core/src/' + file, import.meta.url),
+      'utf8'
+    );
+    assert.equal(plugin, core, file);
+  }
+});
 
 test('both entry points agree on FFmpeg instructions', () => {
   const audio = [
@@ -111,5 +139,16 @@ test('both encoders accept only local authorities and reject malformed edits bef
       }).values,
       [11, 11]
     );
+  }
+});
+
+test('both encoders reject unsupported profile values without coercion', () => {
+  for (const encoder of [encode, route]) {
+    for (const profile of ['constructor', '__proto__', ['flac'], null]) {
+      assert.throws(
+        () => encoder({ input: '/input', output: '/output', profile }),
+        /Unsupported profile/
+      );
+    }
   }
 });
