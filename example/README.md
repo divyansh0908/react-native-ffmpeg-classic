@@ -50,15 +50,34 @@ running `npm run ios`. Unset the flag and rebuild (reinstall pods on iOS) to
 return to core-only mode. See the [repository README](../README.md) for
 toolchain prerequisites and the [plugin guide](../docs/guide.md) for details.
 
-## What to look at
+## Read the example
 
-- `App.tsx` is the integration screen and startup smoke-test entry point.
-- `reliability.ts` runs device reliability checks when the app receives the
-  reliability launch flag.
-- `fixtures/` contains the synthetic input recording and its provenance.
-- `react-native.config.js` opts the checkout into native autolinking.
-- `metro.config.js`, `jest.config.js` and `tsconfig.json` resolve local
-  TypeScript API code rather than a published package.
+Start with `App.tsx`. The screen is deliberately just a header, status
+message and a generated JPEG preview. It receives the synthetic WAV and MP4
+paths from the native app and does not implement media operations itself.
+
+| Path | What to read here |
+| --- | --- |
+| `src/components/` | Presentation-only header, status and thumbnail components. |
+| `src/smoke/useSmokeTest.ts` | Starts the scenario runner when the screen mounts, owns UI state and cancels the active smoke session on cleanup. |
+| `src/smoke/runSmokeTest.ts` | The ordered startup flow: inspect, trim/mute, extract audio, thumbnail, encode, merge and optionally convert to FLAC. |
+| `src/smoke/passthrough.ts` | Small examples of typed transform requests and their output checks. |
+| `src/smoke/videoExport.ts` | Fluent video pipeline and merge examples with output checks. |
+| `src/smoke/sessionRunner.ts` | Starts one session at a time and checks its return code; owns cancellation during startup. |
+| `src/smoke/report.ts` | CI log markers and the iOS nonce-tagged report. |
+| `src/reliability/` | Separate concurrency, cancellation, failure and background scenarios; only run when launched with the reliability flag. |
+| `fixtures/` | Synthetic input recording and its provenance. |
+| `__tests__/` | Mocked native session tests and startup success/failure tests. |
+
+If you are integrating the library into your own app, read the transform and
+video export scenarios first. The assertions and CI logging are specific to
+this repository; you do not need them in a consumer app.
+
+The smoke test intentionally runs automatically on launch because the native
+CI scripts expect that behavior. The reliability runner starts after the
+smoke test and owns its own concurrent sessions. Native autolinking and local
+source resolution are configured by `react-native.config.js`,
+`metro.config.js`, `jest.config.js` and `tsconfig.json`.
 
 Run the JavaScript tests and type checker:
 
