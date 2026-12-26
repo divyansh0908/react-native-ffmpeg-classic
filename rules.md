@@ -86,6 +86,27 @@ current when changing the toolchain or standards.
   have useful JSDoc describing its contract, units, errors, defaults and result
   as applicable. For exported UI components, use the component name, a
   horizontal rule and a concise feature description.
+- Document **every authored type/interface member**, including optional keys,
+  nested object members, discriminated-union fields, component props, callback
+  properties and method signatures. Place JSDoc immediately above each member
+  so editors show it on hover. Derived/mapped members may inherit documentation
+  from their original declaration. Do not rely on a type-level description alone.
+- Document **every declared function/method parameter** with a named `@param`
+  entry, including private helpers, hooks, constructors and object methods.
+  For destructured options/props, use a named `@param` for the object and
+  document every member in its type (or use `@param options.key` for inline
+  objects). For callbacks, document the argument payload and invocation
+  conditions at the defining contract; trivial inline callbacks implementing
+  a documented contract do not need duplicate JSDoc.
+- Explain purpose, units, valid ranges, defaults, optional/null semantics,
+  incompatibilities, ownership, lifetime, side effects and error/cancellation
+  behavior wherever applicable. Document return values and failure modes
+  with `@returns` and `@throws` when meaningful. Never invent guarantees;
+  verify caveats against validation code and the native implementation.
+  Apply this standard to internal and public code in both packages and the
+  example, and to authored native/CLI code using language-appropriate docs.
+  Generated/vendor code is excluded. Missing or stale documentation is a
+  review blocker even when lint and type checking pass.
 - Comment native ownership, thread affinity, synchronization, resource
   release, numeric protocol and non-obvious implementation constraints.
   Avoid comments that merely repeat statements.
