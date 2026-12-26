@@ -6,6 +6,8 @@ Each release lists the environments it was tested in.
 
 ## 0.2.0-alpha.3 (2026-12-26)
 
+Published to npm under the `alpha` and `latest` tags.
+
 The first npm release since 0.2.0-alpha.1. It also ships every change listed
 under 0.2.0-alpha.2, which was never published.
 
