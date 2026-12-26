@@ -10,8 +10,15 @@ when contributing.
 
 | Area | Responsibility |
 | --- | --- |
-| `packages/core/src/index.ts` | Public helpers, immutable video pipelines, optional plugin lookup, session lifecycle. |
-| `packages/core/src/edits.ts` | Request validation, local URI normalization, engine selection and numeric edit encoding. |
+| `packages/{core,ffmpeg}/src/index.ts` | Public API façades: named exports and the default Media namespace only. |
+| `packages/{core,ffmpeg}/src/transform.ts` | Typed transformations, audio extraction and thumbnail helpers. Core selects the backend here. |
+| `packages/{core,ffmpeg}/src/session.ts` | Session IDs, native dispatch, event routing and subscription cleanup. |
+| `packages/{core,ffmpeg}/src/metadata.ts` | Probe, build information, log levels and capability reports. |
+| `packages/{core,ffmpeg}/src/edits.ts` | Request validation and profile-specific allowlists; core also orders the video edit plan. |
+| `packages/{core,ffmpeg}/src/editProtocol.ts` | Named opcodes, parameter bounds and pure instruction serialization. |
+| `packages/{core,ffmpeg}/src/validation.ts` | Local paths and common argument validation. |
+| `packages/core/src/backend.ts` | Optional FFmpeg lookup without importing the enforcing plugin entry point. |
+| `packages/core/src/video.ts` | Immutable fluent pipeline, compression presets and native re-encoding helpers. |
 | `packages/core/src/NativeMediaForge.ts` | React Native Codegen contract for the native backend. |
 | `packages/core/android/src/main/java/com/mediaforge/` | Android TurboModule, MediaExtractor/MediaMuxer passthrough, JPEG thumbnails and Media3 Transformer exports. |
 | `packages/core/ios/` | iOS TurboModule, AVFoundation passthrough and thumbnails, reader/writer exports, portable MP4 and edit parsers. |
@@ -19,7 +26,8 @@ when contributing.
 | `packages/ffmpeg/cpp/MediaPlan.h` | Validates the wire instructions and constructs internal allowlisted FFmpeg arguments. |
 | `packages/ffmpeg/cpp/NativeFFmpegClassic.*` | C++ TurboModule, embedded fftools execution, cancellation, diagnostics and metadata. |
 | `packages/ffmpeg/ffmpeg-build/` | Builds the restricted FFmpeg engine from a pinned source tree. |
-| `example/` | React Native integration and smoke/reliability harness, using local packages. |
+| `example/App.tsx`, `example/src/components/` | Small presentation components; no native test orchestration. |
+| `example/src/smoke/`, `example/src/reliability/` | Startup scenarios, session lifetime, CI reporting and independently owned reliability checks; see [example README](../example/README.md). |
 | `scripts/ci/` and `.github/workflows/` | Source packaging, consumer builds, emulator/simulator checks and artifact validation. |
 | `docs/` | Public documentation sources, static HTML generator and link checks. |
 
@@ -27,8 +35,11 @@ The core is useful without the plugin. Do not import the standalone plugin in
 the core: its enforcing TurboModule lookup would make plugin installation
 mandatory. The core checks availability lazily and dispatches plugin-only
 profiles to it if linked. The two packages have independent encoders and
-entry points to support their independent installation; the parity test guards
-against drift.
+entry points to support their independent installation. The pure
+`editProtocol.ts` and `validation.ts` files are deliberately identical in
+both packages. The contract test checks their contents and wire output for
+parity. Do not introduce a runtime dependency or cross-package source import
+to remove this duplication.
 
 ## Request and session lifecycle
 

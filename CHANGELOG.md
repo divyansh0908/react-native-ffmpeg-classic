@@ -4,6 +4,20 @@ All notable changes to react-native-media-forge and
 react-native-media-forge-ffmpeg. Both packages share one version number.
 Each release lists the environments it was tested in.
 
+## Unreleased
+
+### Changed
+
+- Split the example into presentation components, readable startup media
+  scenarios, a session lifetime hook and separate device reliability checks.
+  The automatic smoke-test launch and CI log protocol are unchanged.
+- Split both TypeScript packages into public entry points, transforms, metadata,
+  sessions, validation and edit encoders. Core video pipelines and optional
+  backend discovery now have their own modules. Profile allowlists name the
+  permitted opcodes; the numeric native bridge and public API are unchanged.
+- The example tests now assert successful completion, plugin execution,
+  failure reporting and cancellation on cleanup rather than only mock calls.
+
 ## 0.2.0-alpha.2 (2026-12-25)
 
 ### Added
